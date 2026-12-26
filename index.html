@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Internet Speed by ConneX — Fast, Accurate Broadband & Wi-Fi Speed Test</title>
+  <meta
+    name="description"
+    content="Test your internet download speed, upload speed, ping, and jitter accurately with Internet Speed by ConneX. Track history, compare global servers, and download the ConneX app."
+  />
+  <meta property="og:title" content="Internet Speed by ConneX" />
+  <meta property="og:description" content="Measure your broadband, 5G, and Wi-Fi speed in seconds with ConneX." />
+  <meta property="og:url" content="https://kitchen122123.github.io/connex-speedtest/" />
+  <meta property="og:image" content="https://kitchen122123.github.io/connex-speedtest/assets/connex-logo.png" />
+  <meta name="theme-color" content="#070b14" />
+
+  <link rel="icon" type="image/png" href="assets/connex-logo.png" />
+  <link rel="apple-touch-icon" href="assets/connex-logo.png" />
+
+  <!-- Google Fonts: Inter + Barlow Semi Condensed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Google AdSense: Jab AdSense approve ho jaye to neeche comment hata kar apna ca-pub ID lagayein -->
+  <!--
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000"
+    crossorigin="anonymous"></script>
+  -->
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ======================================================================
+       HEADER & NAVIGATION
+       ====================================================================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#speedtest" class="brand" aria-label="Internet Speed by ConneX Home">
+        <img src="assets/connex-logo.png" alt="Internet Speed by ConneX logo" class="brand-logo" />
+        <span class="brand-text">
+          <span class="brand-title">Internet Speed</span>
+          <span class="brand-sub">by ConneX</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#speedtest" class="nav-link active" data-nav="speedtest">Speed Test</a>
+        <a href="#results" class="nav-link" data-nav="results">Results</a>
+        <a href="#calculator" class="nav-link" data-nav="calculator">Guide</a>
+        <a href="#servers" class="nav-link" data-nav="servers">Servers</a>
+        <a href="#apps" class="nav-link" data-nav="apps">Apps</a>
+        <a href="#faq" class="nav-link" data-nav="faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          id="themeToggleBtn"
+          class="icon-btn"
+          type="button"
+          title="Switch Light / Dark theme"
+          aria-label="Switch theme"
+        >
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button
+          id="settingsBtn"
+          class="icon-btn"
+          type="button"
+          title="Test Settings"
+          aria-label="Open test settings"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button
+          id="menuToggleBtn"
+          class="icon-btn menu-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav">
+      <a href="#speedtest" class="nav-link" data-nav="speedtest">Speed Test</a>
+      <a href="#results" class="nav-link" data-nav="results">Results History</a>
+      <a href="#calculator" class="nav-link" data-nav="calculator">Bandwidth Guide</a>
+      <a href="#servers" class="nav-link" data-nav="servers">Global Servers</a>
+      <a href="#apps" class="nav-link" data-nav="apps">ConneX Apps</a>
+      <a href="#faq" class="nav-link" data-nav="faq">FAQ</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         HERO SPEED TEST ARENA
+         ==================================================================== -->
+    <section id="speedtest" class="hero-arena">
+      <div class="container">
+        <div class="hero-top-bar">
+          <div class="hero-heading-group">
+            <h1 class="hero-title">Internet Speed Test by ConneX</h1>
+            <p class="hero-subtitle">Measure download, upload, ping, and jitter with real-time precision.</p>
+          </div>
+          <div class="mode-status-row">
+            <span class="engine-badge" id="engineBadge" title="Current speed test engine mode">
+              <span class="engine-dot" id="engineDot"></span>
+              <span id="engineBadgeText">Ready • Auto Mode</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 4-Column Live Metrics Bar -->
+        <div class="metrics-strip">
+          <div class="metric-card" id="cardPing">
+            <div class="metric-card-head">
+              <span class="metric-label ping">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                Ping
+              </span>
+              <span class="metric-unit">ms</span>
+            </div>
+            <div class="metric-value tabular" id="valPing">—</div>
+            <div class="metric-sub tabular" id="subPing">Idle latency</div>
+            <canvas class="sparkline" id="sparkPing" width="220" height="28"></canvas>
+          </div>
+
+          <div class="metric-card" id="cardJitter">
+            <div class="metric-card-head">
+              <span class="metric-label jitter">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-7 4 14 3-7h6"></path></svg>
+                Jitter
+              </span>
+              <span class="metric-unit">ms</span>
+            </div>
+            <div class="metric-value tabular" id="valJitter">—</div>
+            <div class="metric-sub tabular" id="subJitter">Packet loss: —</div>
+            <canvas class="sparkline" id="sparkJitter" width="220" height="28"></canvas>
+          </div>
+
+          <div class="metric-card" id="cardDownload">
+            <div class="metric-card-head">
+              <span class="metric-label download">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline><line x1="12" y1="8" x2="12" y2="16"></line></svg>
+                Download
+              </span>
+              <span class="metric-unit unit-label">Mbps</span>
+            </div>
+            <div class="metric-value tabular" id="valDownload">—</div>
+            <div class="metric-sub tabular" id="subDownload">Peak: —</div>
+            <canvas class="sparkline" id="sparkDownload" width="220" height="28"></canvas>
+          </div>
+
+          <div class="metric-card" id="cardUpload">
+            <div class="metric-card-head">
+              <span class="metric-label upload">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="16 12 12 8 8 12"></polyline><line x1="12" y1="16" x2="12" y2="8"></line></svg>
+                Upload
+              </span>
+              <span class="metric-unit unit-label">Mbps</span>
+            </div>
+            <div class="metric-value tabular" id="valUpload">—</div>
+            <div class="metric-sub tabular" id="subUpload">Peak: —</div>
+            <canvas class="sparkline" id="sparkUpload" width="220" height="28"></canvas>
+          </div>
+        </div>
+
+        <!-- Central GO Button / Radial Speedometer Stage -->
+        <div class="gauge-stage">
+          <!-- Pre-Test GO Button -->
+          <div class="go-stage" id="goStage">
+            <div class="go-ring-outer">
+              <span class="go-ring-pulse" aria-hidden="true"></span>
+              <span class="go-ring-pulse delay" aria-hidden="true"></span>
+              <button id="goBtn" class="go-button" type="button" aria-label="Start internet speed test">
+                <span class="go-label">GO</span>
+                <span class="go-caption">Start Test</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active / Completed Speedometer Gauge -->
+          <div class="gauge-wrap" id="gaugeWrap">
+            <div class="gauge-svg-box">
+              <svg id="speedGaugeSvg" viewBox="0 0 390 310" role="img" aria-label="Speedometer gauge">
+                <defs>
+                  <linearGradient id="dlGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00d2ff" />
+                    <stop offset="52%" stop-color="#2d8cff" />
+                    <stop offset="82%" stop-color="#10e2a8" />
+                    <stop offset="100%" stop-color="#ff9d2e" />
+                  </linearGradient>
+                  <linearGradient id="ulGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#10e2a8" />
+                    <stop offset="65%" stop-color="#00d2ff" />
+                    <stop offset="100%" stop-color="#ff9d2e" />
+                  </linearGradient>
+                  <linearGradient id="needleGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#00d2ff" />
+                    <stop offset="100%" stop-color="#ffffff" />
+                  </linearGradient>
+                  <filter id="glowArc" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Background Gauge Track -->
+                <path
+                  id="gaugeTrackBg"
+                  fill="none"
+                  stroke="rgba(148, 182, 224, 0.14)"
+                  stroke-width="18"
+                  stroke-linecap="round"
+                />
+
+                <!-- Dynamic Active Progress Arc -->
+                <path
+                  id="gaugeTrackFill"
+                  fill="none"
+                  stroke="url(#dlGrad)"
+                  stroke-width="18"
+                  stroke-linecap="round"
+                  filter="url(#glowArc)"
+                />
+
+                <!-- Subtle Outer Decorative Rim -->
+                <path
+                  id="gaugeOuterRim"
+                  fill="none"
+                  stroke="rgba(148, 182, 224, 0.18)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+
+                <!-- Dynamic Scale Ticks & Labels Group -->
+                <g id="gaugeTicksGroup"></g>
+
+                <!-- Rotating Needle -->
+                <g id="gaugeNeedleGroup" transform="rotate(-135 195 190)">
+                  <polygon points="191,190 199,190 195,62" fill="url(#needleGrad)" />
+                  <circle cx="195" cy="190" r="14" fill="#0d1424" stroke="#00d2ff" stroke-width="3" />
+                  <circle cx="195" cy="190" r="5" fill="#f2f6fc" />
+                </g>
+              </svg>
+
+              <div class="gauge-center-readout">
+                <div class="gauge-speed-number tabular" id="gaugeSpeedValue">0.00</div>
+                <div class="gauge-speed-unit unit-label" id="gaugeSpeedUnit">Mbps</div>
+              </div>
+            </div>
+
+            <div class="gauge-phase" id="gaugePhaseText">
+              Connecting to optimal server...
+            </div>
+
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="gauge-actions">
+              <button id="cancelTestBtn" class="btn btn-secondary btn-sm" type="button" style="display:none;">
+                Stop Test
+              </button>
+              <button id="retestBtn" class="btn btn-primary btn-sm" type="button" style="display:none;">
+                Test Again
+              </button>
+              <button id="shareResultBtn" class="btn btn-secondary btn-sm" type="button" style="display:none;">
+                Share Result Card
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ISP & Server Info Bar -->
+        <div class="connection-bar">
+          <div class="conn-card">
+            <div class="conn-info">
+              <div class="conn-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
+              </div>
+              <div class="conn-meta">
+                <div class="conn-title" id="ispName">Detecting ISP...</div>
+                <div class="conn-sub tabular" id="ispMeta">Public IP: detecting...</div>
+              </div>
+            </div>
+            <button id="refreshIspBtn" class="link-btn" type="button" title="Refresh network info">Refresh</button>
+          </div>
+
+          <div class="conn-card">
+            <div class="conn-info">
+              <div class="conn-icon server" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                  <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                  <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+              </div>
+              <div class="conn-meta">
+                <div class="conn-title" id="selectedServerName">ConneX Edge • Karachi</div>
+                <div class="conn-sub" id="selectedServerMeta">Pakistan • 14 ms est.</div>
+              </div>
+            </div>
+            <button id="changeServerBtn" class="link-btn" type="button">Change Server</button>
+          </div>
+        </div>
+
+        <!-- Connections Toggle -->
+        <div class="conn-mode-toggle">
+          <span>Connections:</span>
+          <div class="segmented" role="group" aria-label="Connection stream mode">
+            <button type="button" id="connMultiBtn" class="active" data-conn="multi">Multi</button>
+            <button type="button" id="connSingleBtn" data-conn="single">Single</button>
+          </div>
+        </div>
+
+        <!-- Post-Test Summary & Experience Rating Card -->
+        <div class="result-summary" id="resultSummary">
+          <div class="summary-header">
+            <div class="summary-verdict">
+              <h2 id="summaryHeadline">Your connection is fast</h2>
+              <p id="summarySub">Ready for 4K streaming, video calls, and low-latency gaming.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" id="copyResultTextBtn" type="button">Copy Summary</button>
+              <button class="btn btn-primary btn-sm" id="summaryShareBtn" type="button">Download Card PNG</button>
+            </div>
+          </div>
+
+          <div class="summary-grid">
+            <div>
+              <h3 style="font-size:0.86rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-secondary); margin-bottom:10px;">
+                Real-World Experience Rating
+              </h3>
+              <div class="experience-list" id="experienceList">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="details-box">
+              <div class="detail-row">
+                <span>Result ID</span>
+                <strong class="tabular" id="sumResultId">—</strong>
+              </div>
+              <div class="detail-row">
+                <span>Download / Upload Latency</span>
+                <strong class="tabular" id="sumLoadedPing">—</strong>
+              </div>
+              <div class="detail-row">
+                <span>Connection Type</span>
+                <strong id="sumConnType">Broadband / Wi-Fi</strong>
+              </div>
+              <div class="detail-row">
+                <span>Test Source</span>
+                <strong id="sumMode">—</strong>
+              </div>
+              <div class="detail-row">
+                <span>Rate your ISP</span>
+                <div class="star-rating" id="starRating" role="group" aria-label="Rate your ISP out of 5 stars">
+                  <button class="star-btn" type="button" data-star="1" aria-label="1 star">★</button>
+                  <button class="star-btn" type="button" data-star="2" aria-label="2 stars">★</button>
+                  <button class="star-btn" type="button" data-star="3" aria-label="3 stars">★</button>
+                  <button class="star-btn" type="button" data-star="4" aria-label="4 stars">★</button>
+                  <button class="star-btn" type="button" data-star="5" aria-label="5 stars">★</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         RESULTS HISTORY SECTION
+         ==================================================================== -->
+    <section id="results" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">History &amp; Analytics</div>
+            <h2 class="section-title">Your Speed Test Results</h2>
+            <p class="section-desc">
+              Every completed test is saved locally in your browser so you can compare ISP performance over time.
+            </p>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-tile">
+            <div class="stat-tile-label">Total Tests</div>
+            <div class="stat-tile-val tabular" id="statCount">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Avg Download (<span class="unit-label">Mbps</span>)</div>
+            <div class="stat-tile-val tabular" id="statAvgDl">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Peak Download (<span class="unit-label">Mbps</span>)</div>
+            <div class="stat-tile-val tabular" id="statPeakDl">—</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-label">Avg Ping (ms)</div>
+            <div class="stat-tile-val tabular" id="statAvgPing">—</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input
+            type="search"
+            id="historySearch"
+            class="search-input"
+            placeholder="Search by server, ISP, or date..."
+            aria-label="Search test history"
+          />
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
+            <button id="clearHistoryBtn" class="btn btn-danger btn-sm" type="button">Clear History</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>ISP / Network</th>
+                  <th>Server</th>
+                  <th>Download</th>
+                  <th>Upload</th>
+                  <th>Ping / Jitter</th>
+                  <th>Mode</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="historyEmptyState">
+            <h3>No speed tests saved yet</h3>
+            <p>Run your first Internet Speed by ConneX test above to start tracking your connection history.</p>
+            <a href="#speedtest" class="btn btn-primary btn-sm">Run Speed Test</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ad Slot 1: Responsive Display Banner (Google AdSense Ready) -->
+    <div class="ad-banner-wrap" aria-label="Advertisement">
+      <div class="container">
+        <div class="ad-slot" id="adSlotTop" data-ad-format="auto" data-ad-slot="TOP_BANNER_SLOT_ID">
+          <span class="ad-label">Advertisement</span>
+          <div class="ad-placeholder">
+            <strong>Responsive Ad Space (728×90 / Auto)</strong>
+            <span>Apna Google AdSense slot ID <code>app.js</code> ya HTML mein add karein</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         BANDWIDTH & DOWNLOAD CALCULATOR GUIDE
+         ==================================================================== -->
+    <section id="calculator" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Bandwidth Guide</div>
+            <h2 class="section-title">How Fast Is Your Speed?</h2>
+            <p class="section-desc">
+              Estimate real-world download times and check how well your speed handles streaming, gaming, and video calls.
+            </p>
+          </div>
+        </div>
+
+        <div class="calc-layout">
+          <div class="panel">
+            <h3 class="panel-title">Download Time Calculator</h3>
+            <p class="panel-sub">Slide to simulate any connection speed or use your latest test result automatically.</p>
+
+            <div class="range-group">
+              <div class="range-head">
+                <label for="calcSpeedSlider">Selected Speed</label>
+                <strong class="tabular" id="calcSpeedLabel">50 Mbps</strong>
+              </div>
+              <input type="range" id="calcSpeedSlider" min="2" max="1000" value="50" step="1" />
+            </div>
+
+            <div class="download-grid" id="downloadCalcGrid">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">Recommended Activity Speeds</h3>
+            <p class="panel-sub">Compare your current selected speed against popular everyday activities.</p>
+            <div class="guide-list" id="activityGuideList">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         GLOBAL & REGIONAL SERVERS DIRECTORY
+         ==================================================================== -->
+    <section id="servers" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Global Network</div>
+            <h2 class="section-title">ConneX Test Server Locations</h2>
+            <p class="section-desc">
+              Choose the closest server node in Pakistan or worldwide for accurate latency and throughput testing.
+            </p>
+          </div>
+          <button id="pingAllServersBtn" class="btn btn-secondary btn-sm" type="button">Measure Pings</button>
+        </div>
+
+        <div class="server-grid" id="serverDirectoryGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         MOBILE & DESKTOP APP PROMO SECTION
+         ==================================================================== -->
+    <section id="apps" class="section">
+      <div class="container">
+        <div class="app-showcase">
+          <div>
+            <div class="section-eyebrow">Official ConneX Apps</div>
+            <h2 class="section-title">Take Internet Speed by ConneX Everywhere</h2>
+            <p class="section-desc">
+              Run one-tap 5G, 4G, and Wi-Fi diagnostics right from your pocket or desktop. Compare mobile carriers, track outages, and share clean result cards instantly.
+            </p>
+
+            <ul class="app-features">
+              <li><span class="check-icon">✓</span> One-tap mobile speed tests</li>
+              <li><span class="check-icon">✓</span> Real-time ping &amp; jitter charts</li>
+              <li><span class="check-icon">✓</span> Wi-Fi &amp; 5G signal analyzer</li>
+              <li><span class="check-icon">✓</span> Saved history &amp; CSV export</li>
+              <li><span class="check-icon">✓</span> Lightweight &amp; battery friendly</li>
+              <li><span class="check-icon">✓</span> Shareable PNG result cards</li>
+            </ul>
+
+            <div class="store-buttons">
+              <a
+                class="store-btn store-btn-primary"
+                href="https://play.google.com/store/apps/details?id=com.connex.internetSpeed"
+                target="_blank"
+                rel="noopener noreferrer"
+                id="playStoreMainBtn"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/></svg>
+                <span class="store-btn-text">
+                  <small>Download Free on</small>
+                  <strong>Google Play Store</strong>
+                </span>
+              </a>
+
+              <button class="store-btn" type="button" data-app="iOS (App Store)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1.01 2.96 1.08.08 2.16-.54 2.83-1.34z"/></svg>
+                <span class="store-btn-text">
+                  <small>Coming Soon</small>
+                  <strong>App Store</strong>
+                </span>
+              </button>
+
+              <button class="store-btn" type="button" data-app="Windows Desktop">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1.1v7.1H3V5.5zm8.5-1.25L21 2.9v8.6h-9.5V4.25zM3 12.5h7.5v7.1L3 18.5v-6zm8.5 0H21v8.6l-9.5-1.35V12.5z"/></svg>
+                <span class="store-btn-text">
+                  <small>Desktop App</small>
+                  <strong>Windows &amp; macOS</strong>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="phone-frame" aria-label="Internet Speed by ConneX Mobile App preview">
+              <div class="phone-screen">
+                <div class="phone-notch"></div>
+                <img src="assets/connex-logo.png" alt="ConneX Speed App Icon" class="phone-logo" />
+                <div style="font-size:0.78rem; color:#98abc7; margin-bottom:2px;">Official Android App</div>
+                <div style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">One-Tap 5G &amp; Wi-Fi Test</div>
+                <div class="phone-metrics">
+                  <div class="phone-pill">
+                    <span>Download</span>
+                    <strong class="tabular" id="phoneDlPreview">142.8</strong>
+                  </div>
+                  <div class="phone-pill up">
+                    <span>Upload</span>
+                    <strong class="tabular" id="phoneUlPreview">68.4</strong>
+                  </div>
+                </div>
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.connex.internetSpeed"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="phone-cta"
+                  style="display:inline-block;"
+                >Get on Google Play</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         FAQ SECTION
+         ==================================================================== -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Help &amp; FAQ</div>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+            <p class="section-desc">Clear answers about internet speed, ping, jitter, and getting the most accurate test results.</p>
+          </div>
+        </div>
+
+        <div class="faq-list" id="faqList">
+          <div class="faq-item open">
+            <button class="faq-question" type="button">
+              What is the difference between Download speed, Upload speed, and Ping?
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              <strong>Download speed</strong> measures how fast data arrives from the internet to your device (important for streaming, browsing, and downloading files). <strong>Upload speed</strong> measures how fast data leaves your device (important for video calls, cloud backups, and live streaming). <strong>Ping (latency)</strong> measures response delay in milliseconds (ms) — lower ping means faster reactions in online gaming and calls.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" type="button">
+              What is Jitter and why does it matter?
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              Jitter measures the variation in ping latency over time. Even if your average ping is low, high jitter (above 20–30 ms) causes audio stuttering on Zoom/WhatsApp calls and lag spikes in multiplayer games. Ideally, jitter should stay below 10 ms.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" type="button">
+              What is the difference between Mbps and MB/s?
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              ISPs advertise speeds in <strong>Mbps</strong> (megabits per second), while file downloads usually show <strong>MB/s</strong> (megabytes per second). Since 1 byte equals 8 bits, divide Mbps by 8 to get MB/s. For example, a 100 Mbps connection downloads at roughly 12.5 MB/s. You can switch units anytime in ConneX Settings.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" type="button">
+              How do I switch between Live Network Test and Demo Mode?
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              By default, ConneX runs in <strong>Auto Mode</strong>: it attempts a real browser throughput test over HTTPS and smoothly falls back to a clearly marked simulated estimate if your network or browser blocks external test endpoints. You can manually pick Live or Demo inside the <strong>Settings</strong> icon in the top header.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-question" type="button">
+              How can I get faster and more accurate speed test results?
+              <span class="faq-chevron">+</span>
+            </button>
+            <div class="faq-answer">
+              Pause active downloads or 4K streams on other devices, move closer to your Wi-Fi router (prefer 5 GHz Wi-Fi over 2.4 GHz) or use an Ethernet cable, and pick the server location closest to your city.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ad Slot 2: Responsive Display Banner Before Footer (Google AdSense Ready) -->
+    <div class="ad-banner-wrap" aria-label="Advertisement">
+      <div class="container">
+        <div class="ad-slot" id="adSlotBottom" data-ad-format="auto" data-ad-slot="BOTTOM_BANNER_SLOT_ID">
+          <span class="ad-label">Advertisement</span>
+          <div class="ad-placeholder">
+            <strong>Responsive Ad Space (Multiplex / Display Auto)</strong>
+            <span>Ready for Google AdSense publisher code</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#speedtest" class="brand">
+            <img src="assets/connex-logo.png" alt="ConneX Logo" class="brand-logo" />
+            <span class="brand-text">
+              <span class="brand-title">Internet Speed</span>
+              <span class="brand-sub">by ConneX</span>
+            </span>
+          </a>
+          <p>
+            Fast, reliable, and privacy-focused internet speed testing built for broadband, fiber, Wi-Fi, 4G, and 5G networks.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#speedtest">Speed Test</a></li>
+            <li><a href="#results">Test History</a></li>
+            <li><a href="#servers">Server Network</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=com.connex.internetSpeed" target="_blank" rel="noopener noreferrer">Android App (Google Play)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="#calculator">Bandwidth Calculator</a></li>
+            <li><a href="#faq">FAQ &amp; Help</a></li>
+            <li><button type="button" id="footerOpenSettingsBtn">Units &amp; Preferences</button></li>
+            <li><button type="button" id="footerPingTestBtn">Latency Check</button></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal &amp; Info</h4>
+          <ul>
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+            <li><button type="button" data-legal="about">About ConneX</button></li>
+            <li><button type="button" data-legal="contact">Support &amp; Contact</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 Internet Speed by ConneX. All rights reserved.</span>
+        <span>Built for accurate broadband, Wi-Fi &amp; mobile diagnostics.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       MODALS
+       ====================================================================== -->
+  <!-- Post-Result App Download Popup Modal -->
+  <div class="modal-backdrop" id="appPromoModal" role="dialog" aria-modal="true" aria-labelledby="appPromoModalTitle">
+    <div class="modal-dialog promo-dialog">
+      <button class="icon-btn promo-close" type="button" data-close="appPromoModal" aria-label="Close app popup">✕</button>
+
+      <div class="promo-brand-head">
+        <img src="assets/connex-logo.png" alt="Internet Speed by ConneX" class="promo-logo" />
+        <span class="promo-pill">Official Android App</span>
+        <h3 id="appPromoModalTitle">Test Faster with the ConneX App</h3>
+        <p>Your speed test is complete! Get one-tap 5G, 4G &amp; Wi-Fi speed tests, ping graphs, and saved history directly on your phone.</p>
+      </div>
+
+      <div class="promo-result-strip" id="promoResultStrip">
+        <div class="promo-metric">
+          <span>Download</span>
+          <strong class="tabular" id="promoDl">—</strong>
+        </div>
+        <div class="promo-metric up">
+          <span>Upload</span>
+          <strong class="tabular" id="promoUl">—</strong>
+        </div>
+        <div class="promo-metric ping">
+          <span>Ping</span>
+          <strong class="tabular" id="promoPing">—</strong>
+        </div>
+      </div>
+
+      <div class="promo-benefits">
+        <span>✓ Free &amp; lightweight</span>
+        <span>✓ Accurate 5G / Wi-Fi tests</span>
+        <span>✓ Clean history &amp; charts</span>
+      </div>
+
+      <div class="promo-actions">
+        <a
+          id="promoPlayStoreBtn"
+          href="https://play.google.com/store/apps/details?id=com.connex.internetSpeed"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary promo-cta-btn"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/>
+          </svg>
+          Download on Google Play
+        </a>
+        <button class="btn btn-secondary promo-later-btn" type="button" data-close="appPromoModal">
+          Maybe Later
+        </button>
+      </div>
+
+      <label class="promo-dont-show">
+        <input type="checkbox" id="promoDontShowToday" />
+        <span>Don't show this popup again today</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Change Server Modal -->
+  <div class="modal-backdrop" id="serverModal" role="dialog" aria-modal="true" aria-labelledby="serverModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="serverModalTitle">Select Test Server</h3>
+        <button class="icon-btn" type="button" data-close="serverModal" aria-label="Close">✕</button>
+      </div>
+      <input
+        type="search"
+        id="serverSearchInput"
+        class="search-input"
+        style="width:100%;"
+        placeholder="Search city, country, or host..."
+      />
+      <div class="server-modal-list" id="serverModalList"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Test Settings</h3>
+        <button class="icon-btn" type="button" data-close="settingsModal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Speed Units</strong>
+          <span>Choose how speeds appear across the site.</span>
+        </div>
+        <select id="settingUnitSelect" class="search-input" style="min-width:120px;">
+          <option value="Mbps">Mbps</option>
+          <option value="MB/s">MB/s</option>
+          <option value="Kbps">Kbps</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Engine Mode</strong>
+          <span>Auto tries real HTTPS tests and falls back if blocked.</span>
+        </div>
+        <select id="settingEngineSelect" class="search-input" style="min-width:140px;">
+          <option value="auto">Auto (Live + Fallback)</option>
+          <option value="live">Live Network Only</option>
+          <option value="demo">Simulated Demo</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Connection Mode</strong>
+          <span>Multi simulates parallel browser streams.</span>
+        </div>
+        <select id="settingConnSelect" class="search-input" style="min-width:120px;">
+          <option value="multi">Multi</option>
+          <option value="single">Single</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <strong>Auto-Save Results</strong>
+          <span>Store completed tests inside local browser history.</span>
+        </div>
+        <input type="checkbox" id="settingAutoSave" checked style="width:18px; height:18px; accent-color:var(--cyan);" />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-primary btn-sm" type="button" data-close="settingsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Result Card Modal -->
+  <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="shareModalTitle">Share Your ConneX Speed Result</h3>
+        <button class="icon-btn" type="button" data-close="shareModal" aria-label="Close">✕</button>
+      </div>
+      <canvas id="shareCardCanvas" class="share-preview-canvas" width="760" height="420"></canvas>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-secondary btn-sm" id="modalCopyShareBtn" type="button">Copy Text</button>
+        <button class="btn btn-primary btn-sm" id="modalDownloadPngBtn" type="button">Download PNG Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Download / Legal Info Modal -->
+  <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="infoModalTitle">Information</h3>
+        <button class="icon-btn" type="button" data-close="infoModal" aria-label="Close">✕</button>
+      </div>
+      <div id="infoModalBody" style="font-size:0.92rem; color:var(--text-secondary); line-height:1.65;"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-primary btn-sm" type="button" data-close="infoModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cookie & Ad Privacy Consent Banner (AdSense Friendly) -->
+  <div class="cookie-banner" id="cookieBanner" role="region" aria-label="Cookie and Privacy Notice">
+    <div class="cookie-text">
+      We use local storage and advertising cookies (such as Google AdSense) to save your test history and support this free tool.
+      Read our <a href="privacy-policy.html">Privacy Policy</a>.
+    </div>
+    <div class="cookie-actions">
+      <button class="btn btn-secondary btn-sm" id="cookieDeclineBtn" type="button">Essential Only</button>
+      <button class="btn btn-primary btn-sm" id="cookieAcceptBtn" type="button">Accept</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

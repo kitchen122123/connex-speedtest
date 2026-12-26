@@ -1,0 +1,4 @@
+# Google AdSense ads.txt for Internet Speed by ConneX
+# Live URL: https://kitchen122123.github.io/connex-speedtest/ads.txt
+# Apna Publisher ID (pub-0000000000000000) Google AdSense dashboard se copy karke yahan replace karein.
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
