@@ -2311,3 +2311,20 @@ input[type="range"] {
     padding: 20px 18px;
   }
 }
+
+/* ============================================================================
+   Result Metrics Strip inside Post-Test Summary Panel
+   ============================================================================ */
+.result-metrics-strip {
+  margin: 0 0 20px;
+}
+
+.result-metrics-strip .metric-card {
+  background: var(--bg-surface);
+  box-shadow: none;
+}
+
+.gauge-stage {
+  min-height: 310px;
+  padding: 18px 0 18px;
+}

@@ -131,61 +131,6 @@
           </div>
         </div>
 
-        <!-- 4-Column Live Metrics Bar -->
-        <div class="metrics-strip">
-          <div class="metric-card" id="cardPing">
-            <div class="metric-card-head">
-              <span class="metric-label ping">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                Ping
-              </span>
-              <span class="metric-unit">ms</span>
-            </div>
-            <div class="metric-value tabular" id="valPing">—</div>
-            <div class="metric-sub tabular" id="subPing">Idle latency</div>
-            <canvas class="sparkline" id="sparkPing" width="220" height="28"></canvas>
-          </div>
-
-          <div class="metric-card" id="cardJitter">
-            <div class="metric-card-head">
-              <span class="metric-label jitter">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-7 4 14 3-7h6"></path></svg>
-                Jitter
-              </span>
-              <span class="metric-unit">ms</span>
-            </div>
-            <div class="metric-value tabular" id="valJitter">—</div>
-            <div class="metric-sub tabular" id="subJitter">Packet loss: —</div>
-            <canvas class="sparkline" id="sparkJitter" width="220" height="28"></canvas>
-          </div>
-
-          <div class="metric-card" id="cardDownload">
-            <div class="metric-card-head">
-              <span class="metric-label download">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline><line x1="12" y1="8" x2="12" y2="16"></line></svg>
-                Download
-              </span>
-              <span class="metric-unit unit-label">Mbps</span>
-            </div>
-            <div class="metric-value tabular" id="valDownload">—</div>
-            <div class="metric-sub tabular" id="subDownload">Peak: —</div>
-            <canvas class="sparkline" id="sparkDownload" width="220" height="28"></canvas>
-          </div>
-
-          <div class="metric-card" id="cardUpload">
-            <div class="metric-card-head">
-              <span class="metric-label upload">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="16 12 12 8 8 12"></polyline><line x1="12" y1="16" x2="12" y2="8"></line></svg>
-                Upload
-              </span>
-              <span class="metric-unit unit-label">Mbps</span>
-            </div>
-            <div class="metric-value tabular" id="valUpload">—</div>
-            <div class="metric-sub tabular" id="subUpload">Peak: —</div>
-            <canvas class="sparkline" id="sparkUpload" width="220" height="28"></canvas>
-          </div>
-        </div>
-
         <!-- Central GO Button / Radial Speedometer Stage -->
         <div class="gauge-stage">
           <!-- Pre-Test GO Button -->
@@ -354,6 +299,61 @@
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <button class="btn btn-secondary btn-sm" id="copyResultTextBtn" type="button">Copy Summary</button>
               <button class="btn btn-primary btn-sm" id="summaryShareBtn" type="button">Download Card PNG</button>
+            </div>
+          </div>
+
+          <!-- 4-Column Result Metrics (Shown ONLY in Results, not at top) -->
+          <div class="metrics-strip result-metrics-strip">
+            <div class="metric-card" id="cardDownload">
+              <div class="metric-card-head">
+                <span class="metric-label download">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="8 12 12 16 16 12"></polyline><line x1="12" y1="8" x2="12" y2="16"></line></svg>
+                  Download
+                </span>
+                <span class="metric-unit unit-label">Mbps</span>
+              </div>
+              <div class="metric-value tabular" id="valDownload">—</div>
+              <div class="metric-sub tabular" id="subDownload">Peak: —</div>
+              <canvas class="sparkline" id="sparkDownload" width="220" height="28"></canvas>
+            </div>
+
+            <div class="metric-card" id="cardUpload">
+              <div class="metric-card-head">
+                <span class="metric-label upload">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="16 12 12 8 8 12"></polyline><line x1="12" y1="16" x2="12" y2="8"></line></svg>
+                  Upload
+                </span>
+                <span class="metric-unit unit-label">Mbps</span>
+              </div>
+              <div class="metric-value tabular" id="valUpload">—</div>
+              <div class="metric-sub tabular" id="subUpload">Peak: —</div>
+              <canvas class="sparkline" id="sparkUpload" width="220" height="28"></canvas>
+            </div>
+
+            <div class="metric-card" id="cardPing">
+              <div class="metric-card-head">
+                <span class="metric-label ping">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                  Ping
+                </span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="metric-value tabular" id="valPing">—</div>
+              <div class="metric-sub tabular" id="subPing">Idle latency</div>
+              <canvas class="sparkline" id="sparkPing" width="220" height="28"></canvas>
+            </div>
+
+            <div class="metric-card" id="cardJitter">
+              <div class="metric-card-head">
+                <span class="metric-label jitter">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-7 4 14 3-7h6"></path></svg>
+                  Jitter
+                </span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="metric-value tabular" id="valJitter">—</div>
+              <div class="metric-sub tabular" id="subJitter">Packet loss: —</div>
+              <canvas class="sparkline" id="sparkJitter" width="220" height="28"></canvas>
             </div>
           </div>
 

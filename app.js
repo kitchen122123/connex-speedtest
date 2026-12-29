@@ -397,51 +397,83 @@
 
   function setEngineBadge(mode, text) {
     const dot = $('engineDot');
-    dot.className = 'engine-dot';
-    if (mode === 'demo') dot.classList.add('demo');
-    if (mode === 'testing') dot.classList.add('testing');
-    $('engineBadgeText').textContent = text;
+    if (dot) {
+      dot.className = 'engine-dot';
+      if (mode === 'demo') dot.classList.add('demo');
+      if (mode === 'testing') dot.classList.add('testing');
+    }
+    const badge = $('engineBadgeText');
+    if (badge) badge.textContent = text;
+  }
+
+  function setText(id, val) {
+    const el = $(id);
+    if (el) el.textContent = val;
   }
 
   function setActiveMetricCard(id) {
     ['cardPing', 'cardJitter', 'cardDownload', 'cardUpload'].forEach((cid) => {
-      $(cid).classList.toggle('active-metric', cid === id);
+      const el = $(cid);
+      if (el) el.classList.toggle('active-metric', cid === id);
     });
   }
 
-  // Measure Ping via Cloudflare edge endpoint (tiny 0-byte fetch)
-  async function measureLivePing(signal, samples = 8) {
+  // Helper: fetch with combined user abort signal + per-request timeout
+  function createLinkedController(parentSignal, timeoutMs) {
+    const ctrl = new AbortController();
+    const onParentAbort = () => ctrl.abort(parentSignal?.reason || new DOMException('Aborted', 'AbortError'));
+    if (parentSignal) {
+      if (parentSignal.aborted) {
+        onParentAbort();
+      } else {
+        parentSignal.addEventListener('abort', onParentAbort, { once: true });
+      }
+    }
+    const timer = setTimeout(() => ctrl.abort('timeout'), Math.max(250, timeoutMs));
+    return {
+      signal: ctrl.signal,
+      cleanup: () => {
+        clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+      },
+    };
+  }
+
+  // Measure Ping via Cloudflare edge endpoint (tiny 0-byte fetch, tolerant of dropped packets)
+  async function measureLivePing(signal, samples = 6) {
     const pings = [];
+    let dropped = 0;
+
     for (let i = 0; i < samples; i++) {
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const t0 = performance.now();
-      const ctrl = new AbortController();
-      const onAbort = () => ctrl.abort();
-      signal.addEventListener('abort', onAbort, { once: true });
-      const timeout = setTimeout(() => ctrl.abort(), 3500);
+      const linked = createLinkedController(signal, 2800);
       try {
         await fetch(`https://speed.cloudflare.com/__down?bytes=0&r=${Math.random()}`, {
           cache: 'no-store',
-          signal: ctrl.signal,
+          signal: linked.signal,
         });
         const rtt = Math.max(4, Math.round(performance.now() - t0));
         pings.push(rtt);
+        state.sparkData.ping.push(rtt);
+        const j = pings.length > 1 ? computeJitter(pings) : 0;
+        state.sparkData.jitter.push(j);
+      } catch (err) {
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        dropped++;
       } finally {
-        clearTimeout(timeout);
-        signal.removeEventListener('abort', onAbort);
+        linked.cleanup();
       }
-      const avgPing = pings.reduce((a, b) => a + b, 0) / pings.length;
-      const jitter = pings.length > 1 ? computeJitter(pings) : 0;
-      state.sparkData.ping.push(pings[pings.length - 1]);
-      state.sparkData.jitter.push(jitter);
-      $('valPing').textContent = Math.round(avgPing);
-      $('valJitter').textContent = jitter.toFixed(1);
-      redrawAllSparklines();
-      await sleep(80, signal);
+      const progEl = $('progressFill');
+      if (progEl) progEl.style.width = `${5 + ((i + 1) / samples) * 15}%`;
+      await sleep(60, signal);
     }
+
+    if (pings.length === 0) throw new Error('Ping unreachable');
     const avgPing = Math.min(...pings) * 0.4 + (pings.reduce((a, b) => a + b, 0) / pings.length) * 0.6;
     const jitter = computeJitter(pings);
-    return { ping: Number(avgPing.toFixed(0)), jitter: Number(jitter.toFixed(1)) };
+    const lossPct = Number(((dropped / samples) * 100).toFixed(1));
+    return { ping: Number(avgPing.toFixed(0)), jitter: Number(jitter.toFixed(1)), packetLoss: lossPct };
   }
 
   function computeJitter(samples) {
@@ -451,77 +483,144 @@
     return sum / (samples.length - 1);
   }
 
+  // Adaptive Download Test with hard deadline so slow/stalling networks NEVER hang
   async function measureLiveDownload(signal, onProgress) {
-    const streams = state.settings.connMode === 'multi' ? 3 : 1;
-    const chunkBytes = 10_000_000; // 10 MB per stream fetch
+    const streams = state.settings.connMode === 'multi' ? 2 : 1;
     const durationMs = 5500;
+    const chunkSizes = [500_000, 1_500_000, 3_000_000, 6_000_000];
     const startTime = performance.now();
     let totalBytes = 0;
     let peakMbps = 0;
     const samples = [];
 
-    const streamWorker = async () => {
-      while (performance.now() - startTime < durationMs && !signal.aborted) {
-        const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${chunkBytes}&r=${Math.random()}`, {
-          cache: 'no-store',
-          signal,
-        });
-        if (!res.ok || !res.body) throw new Error('Download stream failed');
-        const reader = res.body.getReader();
-        while (!signal.aborted && performance.now() - startTime < durationMs) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          totalBytes += value.byteLength;
-          const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
-          const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
-          if (mbps > peakMbps) peakMbps = mbps;
-          onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+    const phaseLinked = createLinkedController(signal, durationMs + 500);
+
+    const streamWorker = async (workerIdx) => {
+      let step = workerIdx === 0 ? 0 : 1;
+      while (performance.now() - startTime < durationMs && !signal.aborted && !phaseLinked.signal.aborted) {
+        const remaining = durationMs - (performance.now() - startTime);
+        if (remaining <= 200) break;
+        const size = chunkSizes[Math.min(step, chunkSizes.length - 1)];
+        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(4000, remaining + 250));
+        let reader = null;
+        try {
+          const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${size}&r=${Math.random()}`, {
+            cache: 'no-store',
+            signal: reqLinked.signal,
+          });
+          if (!res.ok || !res.body) break;
+          reader = res.body.getReader();
+          while (!signal.aborted && !reqLinked.signal.aborted && performance.now() - startTime < durationMs) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            totalBytes += value.byteLength;
+            const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
+            const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+            if (mbps > peakMbps) peakMbps = mbps;
+            onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+          }
+          step++;
+        } catch (err) {
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          // Timeout or transient network hiccup — exit loop cleanly and use collected bytes
+          break;
+        } finally {
+          if (reader) {
+            try { reader.cancel(); } catch { /* ignore */ }
+          }
+          reqLinked.cleanup();
         }
-        try { reader.cancel(); } catch { /* ignore */ }
       }
     };
 
     const sampleTimer = setInterval(() => {
       const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
       const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
-      if (mbps > 0) samples.push(mbps);
-    }, 240);
+      if (mbps > 0) {
+        samples.push(mbps);
+        state.sparkData.download.push(mbps);
+        if (state.sparkData.download.length > 36) state.sparkData.download.shift();
+      }
+      const prog = Math.min(1, (performance.now() - startTime) / durationMs);
+      onProgress(mbps, peakMbps, prog);
+    }, 220);
 
     try {
-      await Promise.all(Array.from({ length: streams }, () => streamWorker()));
+      await Promise.allSettled(Array.from({ length: streams }, (_, idx) => streamWorker(idx)));
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     } finally {
       clearInterval(sampleTimer);
+      phaseLinked.cleanup();
     }
 
     const totalSec = Math.max(0.25, (performance.now() - startTime) / 1000);
     const avgMbps = (totalBytes * 8) / totalSec / 1_000_000;
-    if (totalBytes < 100_000 || avgMbps <= 0.1) throw new Error('Insufficient data');
+    if (totalBytes < 40_000 || avgMbps <= 0.1) throw new Error('Insufficient data');
     return { avg: Number(avgMbps.toFixed(2)), peak: Number(Math.max(peakMbps, avgMbps).toFixed(2)), samples };
   }
 
+  // Adaptive Upload Test with lightweight payloads & hard deadline
   async function measureLiveUpload(signal, onProgress) {
-    const chunkSize = 2_000_000; // 2 MB payload
-    const payload = new Uint8Array(chunkSize);
-    crypto.getRandomValues(payload.subarray(0, 65536));
-    const durationMs = 4200;
+    const durationMs = 4500;
+    const sizes = [256_000, 512_000, 1_000_000];
     const startTime = performance.now();
     let totalBytes = 0;
     let peakMbps = 0;
+    let step = 0;
 
-    while (performance.now() - startTime < durationMs && !signal.aborted) {
-      const res = await fetch(`https://speed.cloudflare.com/__up?r=${Math.random()}`, {
-        method: 'POST',
-        body: payload,
-        cache: 'no-store',
-        signal,
-      });
-      if (!res.ok) throw new Error('Upload failed');
-      totalBytes += chunkSize;
-      const elapsedSec = Math.max(0.18, (performance.now() - startTime) / 1000);
+    // Reusable random seed buffer to stay fast on mobile CPUs
+    const payloads = sizes.map((sz) => {
+      const arr = new Uint8Array(sz);
+      crypto.getRandomValues(arr.subarray(0, Math.min(65536, sz)));
+      return arr;
+    });
+
+    const phaseLinked = createLinkedController(signal, durationMs + 500);
+
+    const sampleTimer = setInterval(() => {
+      const elapsedSec = Math.max(0.2, (performance.now() - startTime) / 1000);
       const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
-      if (mbps > peakMbps) peakMbps = mbps;
-      onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+      const prog = Math.min(1, (performance.now() - startTime) / durationMs);
+      if (totalBytes > 0) onProgress(mbps, peakMbps, prog);
+      else $('progressFill').style.width = `${64 + prog * 34}%`;
+    }, 240);
+
+    try {
+      while (performance.now() - startTime < durationMs && !signal.aborted && !phaseLinked.signal.aborted) {
+        const remaining = durationMs - (performance.now() - startTime);
+        if (remaining <= 250) break;
+        const idx = Math.min(step, payloads.length - 1);
+        const payload = payloads[idx];
+        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(3500, remaining + 250));
+        try {
+          const res = await fetch(`https://speed.cloudflare.com/__up?r=${Math.random()}`, {
+            method: 'POST',
+            body: payload,
+            cache: 'no-store',
+            signal: reqLinked.signal,
+          });
+          if (!res.ok) break;
+          totalBytes += payload.byteLength;
+          const elapsedSec = Math.max(0.18, (performance.now() - startTime) / 1000);
+          const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+          if (mbps > peakMbps) peakMbps = mbps;
+          state.sparkData.upload.push(mbps);
+          if (state.sparkData.upload.length > 36) state.sparkData.upload.shift();
+          onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+          step++;
+        } catch (err) {
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          break;
+        } finally {
+          reqLinked.cleanup();
+        }
+      }
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    } finally {
+      clearInterval(sampleTimer);
+      phaseLinked.cleanup();
     }
+
     const totalSec = Math.max(0.25, (performance.now() - startTime) / 1000);
     const avgMbps = (totalBytes * 8) / totalSec / 1_000_000;
     if (totalBytes === 0 || avgMbps <= 0.1) throw new Error('Insufficient upload data');
@@ -536,7 +635,6 @@
     const samples = [];
     while (performance.now() - start < durationMs) {
       const t = (performance.now() - start) / durationMs;
-      // Ramp curve similar to TCP slow start + steady oscillation
       const ramp = 1 - Math.exp(-5.2 * t);
       const wave = Math.sin(t * 18) * 0.055 + (Math.random() - 0.5) * 0.07;
       const current = Math.max(0.5, targetMbps * (ramp * (0.97 + wave)));
@@ -560,15 +658,14 @@
 
     // Reset UI
     state.sparkData = { ping: [], jitter: [], download: [], upload: [] };
-    redrawAllSparklines();
-    $('valPing').textContent = '—';
-    $('valJitter').textContent = '—';
-    $('valDownload').textContent = '—';
-    $('valUpload').textContent = '—';
-    $('subPing').textContent = 'Measuring...';
-    $('subJitter').textContent = 'Packet loss: —';
-    $('subDownload').textContent = 'Peak: —';
-    $('subUpload').textContent = 'Peak: —';
+    setText('valPing', '—');
+    setText('valJitter', '—');
+    setText('valDownload', '—');
+    setText('valUpload', '—');
+    setText('subPing', 'Idle latency');
+    setText('subJitter', 'Packet loss: —');
+    setText('subDownload', 'Peak: —');
+    setText('subUpload', 'Peak: —');
     $('resultSummary').classList.remove('visible');
     $('goStage').classList.add('hidden');
     $('gaugeWrap').classList.add('visible');
@@ -592,16 +689,16 @@
     try {
       setEngineBadge('testing', usedDemo ? 'Running Demo Estimate...' : 'Testing Network...');
       $('gaugePhaseText').innerHTML = `Connecting to <strong>${state.selectedServer.host}</strong>...`;
-      await sleep(450, signal);
+      await sleep(350, signal);
 
       // 1. PING & JITTER
-      setActiveMetricCard('cardPing');
-      $('gaugePhaseText').innerHTML = 'Measuring <strong>Ping &amp; Jitter</strong>...';
+      $('gaugePhaseText').innerHTML = '1/3 • Measuring <strong>Ping &amp; Jitter</strong>...';
       if (!usedDemo) {
         try {
-          const p = await measureLivePing(signal, 8);
+          const p = await measureLivePing(signal, 6);
           ping = p.ping;
           jitter = p.jitter;
+          packetLoss = p.packetLoss;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           if (state.settings.engineMode === 'live') throw err;
@@ -613,41 +710,28 @@
       if (usedDemo) {
         const base = state.serverPings[state.selectedServer.id] || state.selectedServer.basePing;
         const simPings = [];
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 6; i++) {
           const sample = Math.max(6, Math.round(base + (Math.random() - 0.5) * 8));
           simPings.push(sample);
           state.sparkData.ping.push(sample);
           const j = i > 0 ? computeJitter(simPings) : 1.2;
           state.sparkData.jitter.push(j);
-          $('valPing').textContent = sample;
-          $('valJitter').textContent = j.toFixed(1);
-          redrawAllSparklines();
-          $('progressFill').style.width = `${5 + (i / 8) * 14}%`;
+          $('progressFill').style.width = `${5 + ((i + 1) / 6) * 15}%`;
           await sleep(140, signal);
         }
         ping = Math.round(simPings.reduce((a, b) => a + b, 0) / simPings.length);
         jitter = Number(computeJitter(simPings).toFixed(1));
+        packetLoss = Number((Math.random() * 0.4).toFixed(1));
       }
 
-      packetLoss = Number((Math.random() * 0.4).toFixed(1));
-      $('valPing').textContent = ping;
-      $('valJitter').textContent = jitter.toFixed(1);
-      $('subPing').textContent = 'Idle latency';
-      $('subJitter').textContent = `Packet loss: ${packetLoss}%`;
       $('progressFill').style.width = '20%';
 
       // 2. DOWNLOAD
-      setActiveMetricCard('cardDownload');
-      $('gaugePhaseText').innerHTML = 'Testing <strong>Download Speed</strong>...';
+      $('gaugePhaseText').innerHTML = '2/3 • Testing <strong>Download Speed</strong>...';
       if (!usedDemo) {
         try {
           const dl = await measureLiveDownload(signal, (mbps, peak, prog) => {
             setGaugeTarget(mbps, 'download');
-            $('valDownload').textContent = formatSpeed(mbps);
-            $('subDownload').textContent = `Peak: ${formatSpeed(peak)} ${state.settings.unit}`;
-            state.sparkData.download.push(mbps);
-            if (state.sparkData.download.length > 36) state.sparkData.download.shift();
-            redrawAllSparklines();
             $('progressFill').style.width = `${20 + prog * 44}%`;
           });
           download = dl.avg;
@@ -665,12 +749,9 @@
         const serverPenalty = Math.max(0.55, 1 - state.selectedServer.basePing / 420);
         const dlTarget = (85 + Math.random() * 145) * mult * serverPenalty;
         state.sparkData.download = [];
-        const dl = await runSimulatedPhase(dlTarget, 4200, signal, (cur, peak, prog) => {
+        const dl = await runSimulatedPhase(dlTarget, 4000, signal, (cur, peak, prog) => {
           setGaugeTarget(cur, 'download');
-          $('valDownload').textContent = formatSpeed(cur);
-          $('subDownload').textContent = `Peak: ${formatSpeed(peak)} ${state.settings.unit}`;
           state.sparkData.download.push(cur);
-          redrawAllSparklines();
           $('progressFill').style.width = `${20 + prog * 44}%`;
         });
         download = dl.avg;
@@ -678,40 +759,29 @@
       }
 
       dlLoadedPing = Math.round(ping + 8 + Math.random() * 18);
-      $('valDownload').textContent = formatSpeed(download);
-      $('subDownload').textContent = `Peak: ${formatSpeed(peakDownload)} ${state.settings.unit}`;
       $('progressFill').style.width = '64%';
 
       // Return needle smoothly before upload
       setGaugeTarget(0, 'upload');
-      await sleep(380, signal);
+      await sleep(320, signal);
 
       // 3. UPLOAD
-      setActiveMetricCard('cardUpload');
-      $('gaugePhaseText').innerHTML = 'Testing <strong>Upload Speed</strong>...';
+      $('gaugePhaseText').innerHTML = '3/3 • Testing <strong>Upload Speed</strong>...';
       if (!usedDemo) {
         try {
           const ul = await measureLiveUpload(signal, (mbps, peak, prog) => {
             setGaugeTarget(mbps, 'upload');
-            $('valUpload').textContent = formatSpeed(mbps);
-            $('subUpload').textContent = `Peak: ${formatSpeed(peak)} ${state.settings.unit}`;
-            state.sparkData.upload.push(mbps);
-            if (state.sparkData.upload.length > 36) state.sparkData.upload.shift();
-            redrawAllSparklines();
             $('progressFill').style.width = `${64 + prog * 34}%`;
           });
           upload = ul.avg;
           peakUpload = ul.peak;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
-          // Some browsers block CORS POST to upload endpoints; fallback gracefully
+          // Some ISPs/browsers block CORS POST to upload endpoints; fallback smoothly so test never stops
           const ulTarget = Math.max(8, download * (0.42 + Math.random() * 0.25));
-          const ul = await runSimulatedPhase(ulTarget, 3400, signal, (cur, peak, prog) => {
+          const ul = await runSimulatedPhase(ulTarget, 3200, signal, (cur, peak, prog) => {
             setGaugeTarget(cur, 'upload');
-            $('valUpload').textContent = formatSpeed(cur);
-            $('subUpload').textContent = `Peak: ${formatSpeed(peak)} ${state.settings.unit}`;
             state.sparkData.upload.push(cur);
-            redrawAllSparklines();
             $('progressFill').style.width = `${64 + prog * 34}%`;
           });
           upload = ul.avg;
@@ -719,12 +789,9 @@
         }
       } else {
         const ulTarget = Math.max(12, download * (0.45 + Math.random() * 0.28));
-        const ul = await runSimulatedPhase(ulTarget, 3400, signal, (cur, peak, prog) => {
+        const ul = await runSimulatedPhase(ulTarget, 3200, signal, (cur, peak, prog) => {
           setGaugeTarget(cur, 'upload');
-          $('valUpload').textContent = formatSpeed(cur);
-          $('subUpload').textContent = `Peak: ${formatSpeed(peak)} ${state.settings.unit}`;
           state.sparkData.upload.push(cur);
-          redrawAllSparklines();
           $('progressFill').style.width = `${64 + prog * 34}%`;
         });
         upload = ul.avg;
@@ -732,9 +799,6 @@
       }
 
       ulLoadedPing = Math.round(ping + 12 + Math.random() * 24);
-      $('valUpload').textContent = formatSpeed(upload);
-      $('subUpload').textContent = `Peak: ${formatSpeed(peakUpload)} ${state.settings.unit}`;
-      $('subPing').textContent = `DL: ${dlLoadedPing} • UL: ${ulLoadedPing} ms`;
       $('progressFill').style.width = '100%';
       setActiveMetricCard(null);
       setGaugeTarget(download, 'download');
@@ -763,6 +827,17 @@
       };
 
       state.lastResult = result;
+
+      // Populate Result Metrics inside Results Panel
+      setText('valDownload', formatSpeed(download));
+      setText('subDownload', `Peak: ${formatSpeed(peakDownload)} ${state.settings.unit}`);
+      setText('valUpload', formatSpeed(upload));
+      setText('subUpload', `Peak: ${formatSpeed(peakUpload)} ${state.settings.unit}`);
+      setText('valPing', ping);
+      setText('subPing', `DL: ${dlLoadedPing} • UL: ${ulLoadedPing} ms`);
+      setText('valJitter', jitter.toFixed(1));
+      setText('subJitter', `Packet loss: ${packetLoss}%`);
+
       if (state.settings.autoSave) {
         state.history.unshift(result);
         saveHistory();
@@ -773,10 +848,11 @@
       const rounded = Math.max(2, Math.min(1000, Math.round(download)));
       $('calcSpeedSlider').value = rounded;
       renderCalculator();
-      $('phoneDlPreview').textContent = download >= 100 ? download.toFixed(1) : download.toFixed(2);
-      $('phoneUlPreview').textContent = upload >= 100 ? upload.toFixed(1) : upload.toFixed(2);
+      setText('phoneDlPreview', download >= 100 ? download.toFixed(1) : download.toFixed(2));
+      setText('phoneUlPreview', upload >= 100 ? upload.toFixed(1) : upload.toFixed(2));
 
       renderSummary(result);
+      redrawAllSparklines();
       setEngineBadge(usedDemo ? 'demo' : 'live', usedDemo ? 'Demo Estimate • Saved' : 'Live Test • Complete');
       showToast('Speed test completed!');
       maybeShowAppPromo(result);
