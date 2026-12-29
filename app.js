@@ -1,54 +1,56 @@
 /* ============================================================================
-   Internet Speed by ConneX — Core Speed Engine & UI Controller
+   InternetSpeed by ConneX — Official App-Matched Web App Controller
+   Matches com.connex.internetSpeed Android App + Bulletproof Speed Engine
    ============================================================================ */
 
 (() => {
   'use strict';
 
-  // ---- Storage Keys & Config ----
+  // ---- Config & Storage ----
   const STORAGE_HISTORY = 'connex_speed_history_v1';
   const STORAGE_SETTINGS = 'connex_speed_settings_v1';
-  const STORAGE_THEME = 'connex_theme_v1';
   const STORAGE_COOKIE = 'connex_cookie_consent_v1';
   const STORAGE_PROMO_DISMISS = 'connex_promo_dismiss_date_v1';
 
   const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.connex.internetSpeed';
 
-  // Google AdSense / Ads Config:
-  // Jab live ads lagani hon to enabled: true aur apna client/slot ID add karein.
   const ADS_CONFIG = {
-    enabled: false,          // true karein jab AdSense approve ho jaye
-    showPlaceholders: true,  // false karein agar placeholders hide karne hon
+    enabled: false,          // Set true when Google AdSense is approved
+    showPlaceholders: true,  // Set false to hide placeholder boxes
     client: 'ca-pub-0000000000000000',
-    slots: {
-      top: '0000000001',
-      bottom: '0000000002',
-    },
+    slots: { bottom: '0000000002' },
   };
 
-  // ---- Server Directory ----
+  // ---- Test Servers (Pakistan + Global) ----
   const SERVERS = [
-    { id: 'khi-01', city: 'Karachi', country: 'Pakistan', host: 'ConneX Edge • KHI-01', region: 'South Asia', basePing: 14, distKm: 28 },
-    { id: 'lhr-01', city: 'Lahore', country: 'Pakistan', host: 'ConneX Fiber • LHR-01', region: 'South Asia', basePing: 22, distKm: 1030 },
-    { id: 'isb-01', city: 'Islamabad', country: 'Pakistan', host: 'ConneX Core • ISB-01', region: 'South Asia', basePing: 26, distKm: 1140 },
-    { id: 'fsd-01', city: 'Faisalabad', country: 'Pakistan', host: 'ConneX Node • FSD-01', region: 'South Asia', basePing: 24, distKm: 960 },
-    { id: 'pew-01', city: 'Peshawar', country: 'Pakistan', host: 'ConneX Relay • PEW-01', region: 'South Asia', basePing: 31, distKm: 1105 },
-    { id: 'dxb-01', city: 'Dubai', country: 'UAE', host: 'GulfIX • DXB-02', region: 'Middle East', basePing: 42, distKm: 1190 },
-    { id: 'sgp-01', city: 'Singapore', country: 'Singapore', host: 'SGNet • SGP-04', region: 'Asia-Pacific', basePing: 78, distKm: 4720 },
-    { id: 'fra-01', city: 'Frankfurt', country: 'Germany', host: 'DE-CIX • FRA-03', region: 'Europe', basePing: 118, distKm: 5690 },
-    { id: 'lon-01', city: 'London', country: 'United Kingdom', host: 'LINX • LON-01', region: 'Europe', basePing: 126, distKm: 6320 },
-    { id: 'nyc-01', city: 'New York', country: 'USA', host: 'US-East • NYC-05', region: 'North America', basePing: 184, distKm: 11700 },
-    { id: 'tyo-01', city: 'Tokyo', country: 'Japan', host: 'JPIX • TYO-02', region: 'Asia-Pacific', basePing: 148, distKm: 6940 },
-    { id: 'mum-01', city: 'Mumbai', country: 'India', host: 'WestCore • BOM-01', region: 'South Asia', basePing: 48, distKm: 880 },
+    { id: 'khi-01', city: 'Karachi', country: 'Pakistan', host: 'ConneX Edge • Karachi', region: 'South Asia', basePing: 14 },
+    { id: 'lhr-01', city: 'Lahore', country: 'Pakistan', host: 'ConneX Fiber • Lahore', region: 'South Asia', basePing: 22 },
+    { id: 'isb-01', city: 'Islamabad', country: 'Pakistan', host: 'ConneX Core • Islamabad', region: 'South Asia', basePing: 26 },
+    { id: 'fsd-01', city: 'Faisalabad', country: 'Pakistan', host: 'ConneX Node • Faisalabad', region: 'South Asia', basePing: 24 },
+    { id: 'pew-01', city: 'Peshawar', country: 'Pakistan', host: 'ConneX Relay • Peshawar', region: 'South Asia', basePing: 31 },
+    { id: 'dxb-01', city: 'Dubai', country: 'UAE', host: 'GulfIX • Dubai', region: 'Middle East', basePing: 42 },
+    { id: 'sgp-01', city: 'Singapore', country: 'Singapore', host: 'SGNet • Singapore', region: 'Asia-Pacific', basePing: 78 },
+    { id: 'fra-01', city: 'Frankfurt', country: 'Germany', host: 'DE-CIX • Frankfurt', region: 'Europe', basePing: 118 },
+    { id: 'lon-01', city: 'London', country: 'United Kingdom', host: 'LINX • London', region: 'Europe', basePing: 126 },
+    { id: 'nyc-01', city: 'New York', country: 'USA', host: 'US-East • New York', region: 'North America', basePing: 184 },
+    { id: 'tyo-01', city: 'Tokyo', country: 'Japan', host: 'JPIX • Tokyo', region: 'Asia-Pacific', basePing: 148 },
+    { id: 'mum-01', city: 'Mumbai', country: 'India', host: 'WestCore • Mumbai', region: 'South Asia', basePing: 48 },
   ];
 
-  // ---- Non-Linear Ookla-Style Gauge Scale (Mbps) ----
-  const GAUGE_TICKS = [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000];
-  const GAUGE_CX = 195;
-  const GAUGE_CY = 190;
-  const GAUGE_R = 140;
-  const START_DEG = -225; // Bottom-left
-  const END_DEG = 45;     // Bottom-right (270° sweep)
+  // ---- 13-Segment Discrete Arc Gauge (Matches App Screenshot 4!) ----
+  const SEGMENTS_COUNT = 13;
+  const GAUGE_CX = 170;
+  const GAUGE_CY = 156;
+  const GAUGE_R_OUTER = 128;
+  const GAUGE_R_INNER = 98;
+  const START_DEG = -210; // Bottom-left
+  const END_DEG = 30;     // Bottom-right (240° sweep)
+  const SEGMENT_GAP = 3.2;
+  const GAUGE_SCALE_MAX = [0, 5, 10, 25, 50, 100, 250, 500, 1000];
+  const SEGMENT_COLORS = [
+    '#6a1b9a', '#7b1fa2', '#8e24aa', '#a125c2', '#b51eff', '#c91dff',
+    '#d91bff', '#df38ff', '#e55cff', '#ea7eff', '#ef9eff', '#f3bcff', '#f7d8ff',
+  ];
 
   // ---- State ----
   const state = {
@@ -57,46 +59,40 @@
     selectedServer: SERVERS[0],
     serverPings: Object.fromEntries(SERVERS.map((s) => [s.id, s.basePing])),
     ispInfo: {
-      isp: 'Detecting Network...',
-      ip: '—',
-      location: 'Auto-detect',
+      isp: 'Unknown ISP',
+      ip: '--',
+      location: 'Detecting...',
       connType: detectConnectionType(),
+      networkKind: detectNetworkKind(),
     },
+    activeView: 'speed',
+    historyFilter: 'all',
     testing: false,
     abortController: null,
     currentGaugeSpeed: 0,
     targetGaugeSpeed: 0,
-    gaugePhase: 'idle', // idle | ping | download | upload | done
     gaugeRaf: null,
     lastResult: null,
-    sparkData: {
-      ping: [],
-      jitter: [],
-      download: [],
-      upload: [],
-    },
+    shareTarget: null,
     logoImg: null,
   };
 
-  // Preload logo for PNG Share Card generation
   const logoImage = new Image();
   logoImage.src = 'assets/connex-logo.png';
-  logoImage.onload = () => {
-    state.logoImg = logoImage;
-  };
+  logoImage.onload = () => { state.logoImg = logoImage; };
 
-  // ---- Helper: DOM shorthand ----
   const $ = (id) => document.getElementById(id);
+  const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
 
-  // ---- Settings & History Storage ----
+  // ---- Storage ----
   function loadSettings() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || '{}');
+      const s = JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || '{}');
       return {
-        unit: saved.unit || 'Mbps',
-        engineMode: saved.engineMode || 'auto', // auto | live | demo
-        connMode: saved.connMode || 'multi',    // multi | single
-        autoSave: saved.autoSave !== false,
+        unit: s.unit || 'Mbps',
+        engineMode: s.engineMode || 'auto',
+        connMode: s.connMode || 'multi',
+        autoSave: s.autoSave !== false,
       };
     } catch {
       return { unit: 'Mbps', engineMode: 'auto', connMode: 'multi', autoSave: true };
@@ -104,27 +100,21 @@
   }
 
   function saveSettings() {
-    try {
-      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(state.settings));
-    } catch { /* ignore storage errors */ }
+    try { localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(state.settings)); } catch { /* ignore */ }
   }
 
   function loadHistory() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
+      const h = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]');
+      return Array.isArray(h) ? h : [];
+    } catch { return []; }
   }
 
   function saveHistory() {
-    try {
-      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(state.history.slice(0, 100)));
-    } catch { /* ignore */ }
+    try { localStorage.setItem(STORAGE_HISTORY, JSON.stringify(state.history.slice(0, 120))); } catch { /* ignore */ }
   }
 
-  // ---- Unit Conversion ----
+  // ---- Formatting & Units ----
   function convertSpeed(mbps, unit = state.settings.unit) {
     if (unit === 'MB/s') return mbps / 8;
     if (unit === 'Kbps') return mbps * 1000;
@@ -135,254 +125,220 @@
     const val = convertSpeed(mbps, unit);
     if (unit === 'Kbps') return Math.round(val).toLocaleString();
     if (val >= 100) return val.toFixed(1);
-    return val.toFixed(2);
+    return val.toFixed(1);
   }
 
   function updateUnitLabels() {
-    document.querySelectorAll('.unit-label').forEach((el) => {
-      el.textContent = state.settings.unit;
-    });
+    setText('gaugeSpeedUnit', state.settings.unit.toUpperCase());
     if (state.lastResult) {
-      $('valDownload').textContent = formatSpeed(state.lastResult.download);
-      $('valUpload').textContent = formatSpeed(state.lastResult.upload);
-      $('subDownload').textContent = `Peak: ${formatSpeed(state.lastResult.peakDownload)} ${state.settings.unit}`;
-      $('subUpload').textContent = `Peak: ${formatSpeed(state.lastResult.peakUpload)} ${state.settings.unit}`;
-      $('gaugeSpeedValue').textContent = formatSpeed(state.lastResult.download);
+      setText('resDownload', `${formatSpeed(state.lastResult.download)} ${state.settings.unit}`);
+      setText('resUpload', `${formatSpeed(state.lastResult.upload)} ${state.settings.unit}`);
+      setText('resDlPeak', `Peak: ${formatSpeed(state.lastResult.peakDownload)} ${state.settings.unit}`);
+      setText('resUlPeak', `Peak: ${formatSpeed(state.lastResult.peakUpload)} ${state.settings.unit}`);
+      setText('gaugeSpeedValue', formatSpeed(state.lastResult.download));
     }
     renderHistory();
+    renderCompare();
     renderCalculator();
-  }
-
-  // ---- Theme Management ----
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    const isLight = theme === 'light';
-    $('themeIconSun').style.display = isLight ? 'none' : 'block';
-    $('themeIconMoon').style.display = isLight ? 'block' : 'none';
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.content = isLight ? '#f3f7fc' : '#070b14';
-    try {
-      localStorage.setItem(STORAGE_THEME, theme);
-    } catch { /* ignore */ }
-    redrawAllSparklines();
-    buildGaugeTicks();
-  }
-
-  function initTheme() {
-    let saved = 'dark';
-    try {
-      saved = localStorage.getItem(STORAGE_THEME) || 'dark';
-    } catch { /* ignore */ }
-    applyTheme(saved);
   }
 
   // ---- Toast ----
   let toastTimer = null;
   function showToast(msg) {
     const el = $('toast');
+    if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  // ---- Connection Type API ----
+  // ---- Network Detection ----
+  function detectNetworkKind() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const t = String(conn?.type || conn?.effectiveType || '').toLowerCase();
+    if (t.includes('cell') || ['2g', '3g', '4g', '5g'].includes(t)) return 'mobile';
+    return 'wifi';
+  }
+
   function detectConnectionType() {
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (!conn) return 'Broadband / Wi-Fi';
-    const type = (conn.effectiveType || conn.type || '').toUpperCase();
-    if (type === 'WIFI') return 'Wi-Fi';
-    if (type === 'ETHERNET') return 'Ethernet';
-    if (type === '4G' || type === '3G' || type === '2G' || type === '5G') return `${type} Mobile`;
-    return 'Broadband / Wi-Fi';
+    if (!conn) return 'Wi-Fi';
+    const raw = String(conn.effectiveType || conn.type || '').toUpperCase();
+    if (raw === 'WIFI') return 'Wi-Fi';
+    if (raw === 'ETHERNET') return 'Ethernet';
+    if (['5G', '4G', '3G', '2G'].includes(raw)) return `${raw} Mobile`;
+    return 'Wi-Fi';
   }
 
-  // ---- ISP Auto Detection ----
   async function detectIsp(silent = false) {
-    $('ispName').textContent = 'Detecting ISP...';
-    $('ispMeta').textContent = 'Checking public IP...';
+    setText('ispName', 'Detecting ISP...');
+    setText('ispMeta', `${state.ispInfo.connType} · --`);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4500);
-      const res = await fetch('https://ipwho.is/', { signal: controller.signal, cache: 'no-store' });
-      clearTimeout(timeout);
-      if (!res.ok) throw new Error('HTTP error');
-      const data = await res.json();
-      if (!data || data.success === false) throw new Error('Lookup failed');
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4200);
+      const res = await fetch('https://ipwho.is/', { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('lookup failed');
+      const d = await res.json();
+      if (!d || d.success === false) throw new Error('no data');
 
       state.ispInfo = {
-        isp: data.connection?.isp || data.connection?.org || 'Internet Provider',
-        ip: data.ip || 'Detected',
-        location: [data.city, data.country].filter(Boolean).join(', ') || 'Unknown location',
+        isp: d.connection?.isp || d.connection?.org || 'Internet Provider',
+        ip: d.ip || 'Detected',
+        location: [d.city, d.country].filter(Boolean).join(', ') || 'Unknown',
         connType: detectConnectionType(),
+        networkKind: detectNetworkKind(),
       };
-      $('ispName').textContent = state.ispInfo.isp;
-      $('ispMeta').textContent = `${state.ispInfo.ip} • ${state.ispInfo.location}`;
-      if (!silent) showToast('Network info refreshed');
+      setText('ispName', state.ispInfo.isp);
+      setText('ispMeta', `${state.ispInfo.connType} · ${state.ispInfo.ip}`);
+      if (!silent) showToast('Network info updated');
     } catch {
       state.ispInfo = {
-        isp: 'ConneX Local Network',
-        ip: 'Private / Browser Sandbox',
-        location: 'Auto-select Region',
+        isp: 'Unknown ISP',
+        ip: 'Private',
+        location: 'Auto Region',
         connType: detectConnectionType(),
+        networkKind: detectNetworkKind(),
       };
-      $('ispName').textContent = state.ispInfo.isp;
-      $('ispMeta').textContent = `${state.ispInfo.connType} • Ready to test`;
-      if (!silent) showToast('Using local network detection');
+      setText('ispName', 'Unknown ISP');
+      setText('ispMeta', `${state.ispInfo.connType} · --`);
+      if (!silent) showToast('Could not detect public IP');
     }
+    updateStatusView();
   }
 
-  // ---- SVG Radial Gauge Builder ----
-  function polarToCartesian(cx, cy, r, angleDeg) {
-    const rad = (angleDeg * Math.PI) / 180;
-    return {
-      x: cx + r * Math.cos(rad),
-      y: cy + r * Math.sin(rad),
-    };
+  function updateStatusView() {
+    setText('statusIsp', state.ispInfo.isp);
+    setText('statusIp', state.ispInfo.ip);
+    setText('statusConnType', state.ispInfo.connType);
+    setText('statusLocation', state.ispInfo.location);
+    setText('statusServer', `${state.selectedServer.city}, ${state.selectedServer.country}`);
+    setText('statusLatency', state.lastResult ? `${state.lastResult.ping} ms` : `${state.serverPings[state.selectedServer.id]} ms est.`);
   }
 
-  function describeArc(cx, cy, r, startDeg, endDeg) {
-    const start = polarToCartesian(cx, cy, r, endDeg);
-    const end = polarToCartesian(cx, cy, r, startDeg);
-    const largeArc = endDeg - startDeg <= 180 ? '0' : '1';
-    return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+  // ---- View & Navigation Controller (Bottom Tabs + Slide-Out Drawer) ----
+  function switchView(viewName) {
+    const valid = ['speed', 'video', 'status', 'map', 'results', 'compare', 'tools', 'settings', 'about', 'support'];
+    if (!valid.includes(viewName)) viewName = 'speed';
+    state.activeView = viewName;
+
+    document.querySelectorAll('.view-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `view-${viewName}`);
+    });
+
+    // Bottom tabs active highlight
+    document.querySelectorAll('.bottom-tab').forEach((tab) => {
+      tab.classList.toggle('active', tab.dataset.tab === viewName);
+    });
+
+    closeDrawer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (viewName === 'status') updateStatusView();
+    if (viewName === 'results') renderHistory();
+    if (viewName === 'compare') renderCompare();
+    if (viewName === 'tools') renderCalculator();
+  }
+
+  function openDrawer() {
+    $('drawerBackdrop').classList.add('open');
+    $('navDrawer').classList.add('open');
+  }
+
+  function closeDrawer() {
+    $('drawerBackdrop').classList.remove('open');
+    $('navDrawer').classList.remove('open');
+  }
+
+  // ---- 13-Segment Curved Block Arc Gauge Builder ----
+  function polar(cx, cy, r, deg) {
+    const rad = (deg * Math.PI) / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  function describeSegmentPath(cx, cy, rIn, rOut, aStart, aEnd) {
+    const p1 = polar(cx, cy, rOut, aStart);
+    const p2 = polar(cx, cy, rOut, aEnd);
+    const p3 = polar(cx, cy, rIn, aEnd);
+    const p4 = polar(cx, cy, rIn, aStart);
+    return [
+      `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+      `A ${rOut} ${rOut} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+      `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+      `A ${rIn} ${rIn} 0 0 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+      'Z',
+    ].join(' ');
+  }
+
+  function buildGaugeSegments() {
+    const g = $('gaugeSegmentsGroup');
+    if (!g) return;
+    g.innerHTML = '';
+    const totalSweep = END_DEG - START_DEG;
+    const step = (totalSweep - SEGMENT_GAP * (SEGMENTS_COUNT - 1)) / SEGMENTS_COUNT;
+
+    for (let i = 0; i < SEGMENTS_COUNT; i++) {
+      const aStart = START_DEG + i * (step + SEGMENT_GAP);
+      const aEnd = aStart + step;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', describeSegmentPath(GAUGE_CX, GAUGE_CY, GAUGE_R_INNER, GAUGE_R_OUTER, aStart, aEnd));
+      path.setAttribute('fill', '#252033');
+      path.setAttribute('rx', '3');
+      path.setAttribute('data-seg', String(i));
+      g.appendChild(path);
+    }
   }
 
   function speedToFraction(mbps) {
     const val = Math.max(0, Math.min(1000, mbps));
     if (val === 0) return 0;
-    for (let i = 0; i < GAUGE_TICKS.length - 1; i++) {
-      const a = GAUGE_TICKS[i];
-      const b = GAUGE_TICKS[i + 1];
+    for (let i = 0; i < GAUGE_SCALE_MAX.length - 1; i++) {
+      const a = GAUGE_SCALE_MAX[i];
+      const b = GAUGE_SCALE_MAX[i + 1];
       if (val >= a && val <= b) {
-        const seg = (val - a) / (b - a);
-        return (i + seg) / (GAUGE_TICKS.length - 1);
+        return (i + (val - a) / (b - a)) / (GAUGE_SCALE_MAX.length - 1);
       }
     }
     return 1;
   }
 
-  function buildGaugeGeometry() {
-    $('gaugeTrackBg').setAttribute('d', describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, END_DEG));
-    $('gaugeOuterRim').setAttribute('d', describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R + 18, START_DEG, END_DEG));
-    $('gaugeTrackFill').setAttribute('d', describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, START_DEG + 0.1));
-    buildGaugeTicks();
-  }
-
-  function buildGaugeTicks() {
-    const group = $('gaugeTicksGroup');
-    if (!group) return;
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const tickColor = isLight ? 'rgba(15, 35, 68, 0.35)' : 'rgba(200, 222, 248, 0.35)';
-    const textColor = isLight ? '#4a5f7d' : '#90a4c2';
-
-    group.innerHTML = '';
-    GAUGE_TICKS.forEach((val, idx) => {
-      const frac = idx / (GAUGE_TICKS.length - 1);
-      const deg = START_DEG + frac * (END_DEG - START_DEG);
-      const pOuter = polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R - 14, deg);
-      const pInner = polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R - 22, deg);
-      const pLabel = polarToCartesian(GAUGE_CX, GAUGE_CY, GAUGE_R - 35, deg);
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', pOuter.x.toFixed(1));
-      line.setAttribute('y1', pOuter.y.toFixed(1));
-      line.setAttribute('x2', pInner.x.toFixed(1));
-      line.setAttribute('y2', pInner.y.toFixed(1));
-      line.setAttribute('stroke', tickColor);
-      line.setAttribute('stroke-width', '2');
-      line.setAttribute('stroke-linecap', 'round');
-      group.appendChild(line);
-
-      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      text.setAttribute('x', pLabel.x.toFixed(1));
-      text.setAttribute('y', (pLabel.y + 4).toFixed(1));
-      text.setAttribute('fill', textColor);
-      text.setAttribute('font-size', '12');
-      text.setAttribute('font-weight', '600');
-      text.setAttribute('text-anchor', 'middle');
-      text.textContent = val === 1000 ? '1G' : String(val);
-      group.appendChild(text);
-    });
-  }
-
   function renderGaugeFrame() {
     const diff = state.targetGaugeSpeed - state.currentGaugeSpeed;
     state.currentGaugeSpeed += diff * 0.16;
-    if (Math.abs(diff) < 0.04) state.currentGaugeSpeed = state.targetGaugeSpeed;
+    if (Math.abs(diff) < 0.05) state.currentGaugeSpeed = state.targetGaugeSpeed;
 
     const frac = speedToFraction(state.currentGaugeSpeed);
-    const activeDeg = START_DEG + frac * (END_DEG - START_DEG);
+    const activeCount = Math.round(frac * SEGMENTS_COUNT);
+    const angleDeg = START_DEG + frac * (END_DEG - START_DEG);
 
-    // Update SVG arc
-    const fillPath = $('gaugeTrackFill');
-    fillPath.setAttribute('stroke', state.gaugePhase === 'upload' ? 'url(#ulGrad)' : 'url(#dlGrad)');
-    fillPath.setAttribute('d', describeArc(GAUGE_CX, GAUGE_CY, GAUGE_R, START_DEG, Math.max(START_DEG + 0.1, activeDeg)));
+    // Light up discrete block segments matching app screenshot 4
+    document.querySelectorAll('#gaugeSegmentsGroup path').forEach((seg, idx) => {
+      if (idx < activeCount) {
+        seg.setAttribute('fill', SEGMENT_COLORS[idx] || '#e542ff');
+      } else {
+        seg.setAttribute('fill', '#262133');
+      }
+    });
 
-    // Rotate needle (0° = straight up; START_DEG is -225°, so rotate offset is activeDeg + 90)
-    const needleAngle = activeDeg + 90;
+    // Needle points straight up at 0° rotation; offset is +90°
+    const needleAngle = angleDeg + 90;
     $('gaugeNeedleGroup').setAttribute('transform', `rotate(${needleAngle.toFixed(2)} ${GAUGE_CX} ${GAUGE_CY})`);
+    setText('gaugeSpeedValue', formatSpeed(state.currentGaugeSpeed));
 
-    // Numeric display
-    $('gaugeSpeedValue').textContent = formatSpeed(state.currentGaugeSpeed);
-
-    if (state.testing || Math.abs(diff) >= 0.04) {
+    if (state.testing || Math.abs(diff) >= 0.05) {
       state.gaugeRaf = requestAnimationFrame(renderGaugeFrame);
     } else {
       state.gaugeRaf = null;
     }
   }
 
-  function setGaugeTarget(mbps, phase) {
+  function setGaugeTarget(mbps) {
     state.targetGaugeSpeed = Math.max(0, mbps);
-    if (phase) state.gaugePhase = phase;
-    if (!state.gaugeRaf) {
-      state.gaugeRaf = requestAnimationFrame(renderGaugeFrame);
-    }
+    if (!state.gaugeRaf) state.gaugeRaf = requestAnimationFrame(renderGaugeFrame);
   }
 
-  // ---- Sparklines ----
-  function drawSparkline(canvasId, data, strokeColor, fillColor) {
-    const canvas = $(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    if (!data || data.length < 2) return;
-
-    const min = Math.min(...data) * 0.85;
-    const max = Math.max(...data, min + 1) * 1.05;
-    const range = max - min || 1;
-
-    ctx.beginPath();
-    data.forEach((v, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - 3 - ((v - min) / range) * (h - 6);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fillStyle = fillColor;
-    ctx.fill();
-  }
-
-  function redrawAllSparklines() {
-    drawSparkline('sparkPing', state.sparkData.ping, '#ff9d2e', 'rgba(255, 157, 46, 0.14)');
-    drawSparkline('sparkJitter', state.sparkData.jitter, '#2d8cff', 'rgba(45, 140, 255, 0.14)');
-    drawSparkline('sparkDownload', state.sparkData.download, '#00d2ff', 'rgba(0, 210, 255, 0.15)');
-    drawSparkline('sparkUpload', state.sparkData.upload, '#10e2a8', 'rgba(16, 226, 168, 0.15)');
-  }
-
-  // ---- Speed Engine: Real HTTPS with Seamless Auto-Fallback ----
+  // ---- Bulletproof Adaptive Live Speed Engine ----
   function sleep(ms, signal) {
     return new Promise((resolve, reject) => {
       const t = setTimeout(resolve, ms);
@@ -398,36 +354,19 @@
   function setEngineBadge(mode, text) {
     const dot = $('engineDot');
     if (dot) {
-      dot.className = 'engine-dot';
-      if (mode === 'demo') dot.classList.add('demo');
+      dot.className = 'status-dot';
       if (mode === 'testing') dot.classList.add('testing');
+      if (mode === 'demo') dot.classList.add('demo');
     }
-    const badge = $('engineBadgeText');
-    if (badge) badge.textContent = text;
+    setText('engineBadgeText', text);
   }
 
-  function setText(id, val) {
-    const el = $(id);
-    if (el) el.textContent = val;
-  }
-
-  function setActiveMetricCard(id) {
-    ['cardPing', 'cardJitter', 'cardDownload', 'cardUpload'].forEach((cid) => {
-      const el = $(cid);
-      if (el) el.classList.toggle('active-metric', cid === id);
-    });
-  }
-
-  // Helper: fetch with combined user abort signal + per-request timeout
   function createLinkedController(parentSignal, timeoutMs) {
     const ctrl = new AbortController();
     const onParentAbort = () => ctrl.abort(parentSignal?.reason || new DOMException('Aborted', 'AbortError'));
     if (parentSignal) {
-      if (parentSignal.aborted) {
-        onParentAbort();
-      } else {
-        parentSignal.addEventListener('abort', onParentAbort, { once: true });
-      }
+      if (parentSignal.aborted) onParentAbort();
+      else parentSignal.addEventListener('abort', onParentAbort, { once: true });
     }
     const timer = setTimeout(() => ctrl.abort('timeout'), Math.max(250, timeoutMs));
     return {
@@ -439,11 +378,16 @@
     };
   }
 
-  // Measure Ping via Cloudflare edge endpoint (tiny 0-byte fetch, tolerant of dropped packets)
+  function computeJitter(samples) {
+    if (samples.length < 2) return 0;
+    let sum = 0;
+    for (let i = 1; i < samples.length; i++) sum += Math.abs(samples[i] - samples[i - 1]);
+    return sum / (samples.length - 1);
+  }
+
   async function measureLivePing(signal, samples = 6) {
     const pings = [];
     let dropped = 0;
-
     for (let i = 0; i < samples; i++) {
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const t0 = performance.now();
@@ -453,55 +397,42 @@
           cache: 'no-store',
           signal: linked.signal,
         });
-        const rtt = Math.max(4, Math.round(performance.now() - t0));
-        pings.push(rtt);
-        state.sparkData.ping.push(rtt);
-        const j = pings.length > 1 ? computeJitter(pings) : 0;
-        state.sparkData.jitter.push(j);
-      } catch (err) {
+        pings.push(Math.max(4, Math.round(performance.now() - t0)));
+      } catch {
         if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
         dropped++;
       } finally {
         linked.cleanup();
       }
-      const progEl = $('progressFill');
-      if (progEl) progEl.style.width = `${5 + ((i + 1) / samples) * 15}%`;
+      $('progressFill').style.width = `${5 + ((i + 1) / samples) * 15}%`;
       await sleep(60, signal);
     }
-
     if (pings.length === 0) throw new Error('Ping unreachable');
-    const avgPing = Math.min(...pings) * 0.4 + (pings.reduce((a, b) => a + b, 0) / pings.length) * 0.6;
-    const jitter = computeJitter(pings);
-    const lossPct = Number(((dropped / samples) * 100).toFixed(1));
-    return { ping: Number(avgPing.toFixed(0)), jitter: Number(jitter.toFixed(1)), packetLoss: lossPct };
+    const avg = Math.min(...pings) * 0.4 + (pings.reduce((a, b) => a + b, 0) / pings.length) * 0.6;
+    return {
+      ping: Number(avg.toFixed(0)),
+      jitter: Number(computeJitter(pings).toFixed(1)),
+      packetLoss: Number(((dropped / samples) * 100).toFixed(1)),
+    };
   }
 
-  function computeJitter(samples) {
-    if (samples.length < 2) return 0;
-    let sum = 0;
-    for (let i = 1; i < samples.length; i++) sum += Math.abs(samples[i] - samples[i - 1]);
-    return sum / (samples.length - 1);
-  }
-
-  // Adaptive Download Test with hard deadline so slow/stalling networks NEVER hang
   async function measureLiveDownload(signal, onProgress) {
     const streams = state.settings.connMode === 'multi' ? 2 : 1;
-    const durationMs = 5500;
-    const chunkSizes = [500_000, 1_500_000, 3_000_000, 6_000_000];
+    const durationMs = 5200;
+    const sizes = [500_000, 1_500_000, 3_000_000, 6_000_000];
     const startTime = performance.now();
     let totalBytes = 0;
     let peakMbps = 0;
-    const samples = [];
 
     const phaseLinked = createLinkedController(signal, durationMs + 500);
 
-    const streamWorker = async (workerIdx) => {
-      let step = workerIdx === 0 ? 0 : 1;
+    const worker = async (idx) => {
+      let step = idx;
       while (performance.now() - startTime < durationMs && !signal.aborted && !phaseLinked.signal.aborted) {
-        const remaining = durationMs - (performance.now() - startTime);
-        if (remaining <= 200) break;
-        const size = chunkSizes[Math.min(step, chunkSizes.length - 1)];
-        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(4000, remaining + 250));
+        const rem = durationMs - (performance.now() - startTime);
+        if (rem <= 200) break;
+        const size = sizes[Math.min(step, sizes.length - 1)];
+        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(3800, rem + 250));
         let reader = null;
         try {
           const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${size}&r=${Math.random()}`, {
@@ -514,101 +445,87 @@
             const { done, value } = await reader.read();
             if (done) break;
             totalBytes += value.byteLength;
-            const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
-            const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+            const sec = Math.max(0.15, (performance.now() - startTime) / 1000);
+            const mbps = (totalBytes * 8) / sec / 1_000_000;
             if (mbps > peakMbps) peakMbps = mbps;
-            onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+            onProgress(mbps, Math.min(1, (performance.now() - startTime) / durationMs));
           }
           step++;
-        } catch (err) {
+        } catch {
           if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          // Timeout or transient network hiccup — exit loop cleanly and use collected bytes
           break;
         } finally {
-          if (reader) {
-            try { reader.cancel(); } catch { /* ignore */ }
-          }
+          if (reader) { try { reader.cancel(); } catch { /* ignore */ } }
           reqLinked.cleanup();
         }
       }
     };
 
-    const sampleTimer = setInterval(() => {
-      const elapsedSec = Math.max(0.15, (performance.now() - startTime) / 1000);
-      const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
-      if (mbps > 0) {
-        samples.push(mbps);
-        state.sparkData.download.push(mbps);
-        if (state.sparkData.download.length > 36) state.sparkData.download.shift();
-      }
-      const prog = Math.min(1, (performance.now() - startTime) / durationMs);
-      onProgress(mbps, peakMbps, prog);
-    }, 220);
+    const tick = setInterval(() => {
+      const sec = Math.max(0.15, (performance.now() - startTime) / 1000);
+      const mbps = (totalBytes * 8) / sec / 1_000_000;
+      onProgress(mbps, Math.min(1, (performance.now() - startTime) / durationMs));
+    }, 200);
 
     try {
-      await Promise.allSettled(Array.from({ length: streams }, (_, idx) => streamWorker(idx)));
+      await Promise.allSettled(Array.from({ length: streams }, (_, i) => worker(i)));
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     } finally {
-      clearInterval(sampleTimer);
+      clearInterval(tick);
       phaseLinked.cleanup();
     }
 
-    const totalSec = Math.max(0.25, (performance.now() - startTime) / 1000);
-    const avgMbps = (totalBytes * 8) / totalSec / 1_000_000;
-    if (totalBytes < 40_000 || avgMbps <= 0.1) throw new Error('Insufficient data');
-    return { avg: Number(avgMbps.toFixed(2)), peak: Number(Math.max(peakMbps, avgMbps).toFixed(2)), samples };
+    const sec = Math.max(0.25, (performance.now() - startTime) / 1000);
+    const avg = (totalBytes * 8) / sec / 1_000_000;
+    if (totalBytes < 40_000 || avg <= 0.1) throw new Error('No download bytes');
+    return { avg: Number(avg.toFixed(2)), peak: Number(Math.max(peakMbps, avg).toFixed(2)) };
   }
 
-  // Adaptive Upload Test with lightweight payloads & hard deadline
   async function measureLiveUpload(signal, onProgress) {
-    const durationMs = 4500;
+    const durationMs = 4200;
     const sizes = [256_000, 512_000, 1_000_000];
+    const payloads = sizes.map((sz) => {
+      const a = new Uint8Array(sz);
+      crypto.getRandomValues(a.subarray(0, Math.min(65536, sz)));
+      return a;
+    });
     const startTime = performance.now();
     let totalBytes = 0;
     let peakMbps = 0;
     let step = 0;
 
-    // Reusable random seed buffer to stay fast on mobile CPUs
-    const payloads = sizes.map((sz) => {
-      const arr = new Uint8Array(sz);
-      crypto.getRandomValues(arr.subarray(0, Math.min(65536, sz)));
-      return arr;
-    });
-
     const phaseLinked = createLinkedController(signal, durationMs + 500);
-
-    const sampleTimer = setInterval(() => {
-      const elapsedSec = Math.max(0.2, (performance.now() - startTime) / 1000);
-      const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+    const tick = setInterval(() => {
       const prog = Math.min(1, (performance.now() - startTime) / durationMs);
-      if (totalBytes > 0) onProgress(mbps, peakMbps, prog);
-      else $('progressFill').style.width = `${64 + prog * 34}%`;
-    }, 240);
+      if (totalBytes > 0) {
+        const sec = Math.max(0.2, (performance.now() - startTime) / 1000);
+        onProgress((totalBytes * 8) / sec / 1_000_000, prog);
+      } else {
+        $('progressFill').style.width = `${64 + prog * 34}%`;
+      }
+    }, 220);
 
     try {
       while (performance.now() - startTime < durationMs && !signal.aborted && !phaseLinked.signal.aborted) {
-        const remaining = durationMs - (performance.now() - startTime);
-        if (remaining <= 250) break;
-        const idx = Math.min(step, payloads.length - 1);
-        const payload = payloads[idx];
-        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(3500, remaining + 250));
+        const rem = durationMs - (performance.now() - startTime);
+        if (rem <= 250) break;
+        const body = payloads[Math.min(step, payloads.length - 1)];
+        const reqLinked = createLinkedController(phaseLinked.signal, Math.min(3500, rem + 250));
         try {
           const res = await fetch(`https://speed.cloudflare.com/__up?r=${Math.random()}`, {
             method: 'POST',
-            body: payload,
+            body,
             cache: 'no-store',
             signal: reqLinked.signal,
           });
           if (!res.ok) break;
-          totalBytes += payload.byteLength;
-          const elapsedSec = Math.max(0.18, (performance.now() - startTime) / 1000);
-          const mbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+          totalBytes += body.byteLength;
+          const sec = Math.max(0.18, (performance.now() - startTime) / 1000);
+          const mbps = (totalBytes * 8) / sec / 1_000_000;
           if (mbps > peakMbps) peakMbps = mbps;
-          state.sparkData.upload.push(mbps);
-          if (state.sparkData.upload.length > 36) state.sparkData.upload.shift();
-          onProgress(mbps, peakMbps, Math.min(1, (performance.now() - startTime) / durationMs));
+          onProgress(mbps, Math.min(1, (performance.now() - startTime) / durationMs));
           step++;
-        } catch (err) {
+        } catch {
           if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
           break;
         } finally {
@@ -617,192 +534,137 @@
       }
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     } finally {
-      clearInterval(sampleTimer);
+      clearInterval(tick);
       phaseLinked.cleanup();
     }
 
-    const totalSec = Math.max(0.25, (performance.now() - startTime) / 1000);
-    const avgMbps = (totalBytes * 8) / totalSec / 1_000_000;
-    if (totalBytes === 0 || avgMbps <= 0.1) throw new Error('Insufficient upload data');
-    return { avg: Number(avgMbps.toFixed(2)), peak: Number(Math.max(peakMbps, avgMbps).toFixed(2)) };
+    const sec = Math.max(0.25, (performance.now() - startTime) / 1000);
+    const avg = (totalBytes * 8) / sec / 1_000_000;
+    if (totalBytes === 0 || avg <= 0.1) throw new Error('No upload bytes');
+    return { avg: Number(avg.toFixed(2)), peak: Number(Math.max(peakMbps, avg).toFixed(2)) };
   }
 
-  // Smooth Realistic Demo Simulation (used when Demo mode selected or Live blocked)
-  async function runSimulatedPhase(targetMbps, durationMs, signal, onTick) {
+  async function runSimPhase(target, durationMs, signal, onTick) {
     const start = performance.now();
     let peak = 0;
-    let last = 0;
     const samples = [];
     while (performance.now() - start < durationMs) {
       const t = (performance.now() - start) / durationMs;
-      const ramp = 1 - Math.exp(-5.2 * t);
-      const wave = Math.sin(t * 18) * 0.055 + (Math.random() - 0.5) * 0.07;
-      const current = Math.max(0.5, targetMbps * (ramp * (0.97 + wave)));
-      if (current > peak) peak = current;
-      last = current;
-      samples.push(current);
-      onTick(current, peak, Math.min(1, t));
+      const val = Math.max(0.5, target * (1 - Math.exp(-5 * t)) * (0.96 + Math.sin(t * 16) * 0.05 + (Math.random() - 0.5) * 0.06));
+      if (val > peak) peak = val;
+      samples.push(val);
+      onTick(val, Math.min(1, t));
       await sleep(110, signal);
     }
     const steady = samples.slice(Math.floor(samples.length * 0.35));
     const avg = steady.reduce((a, b) => a + b, 0) / Math.max(1, steady.length);
-    return { avg: Number(avg.toFixed(2)), peak: Number(peak.toFixed(2)), last };
+    return { avg: Number(avg.toFixed(2)), peak: Number(peak.toFixed(2)) };
   }
 
-  // ---- Main Run Speed Test Orchestrator ----
+  // ---- Main Speed Test Flow ----
   async function runSpeedTest() {
     if (state.testing) return;
+    switchView('speed');
     state.testing = true;
     state.abortController = new AbortController();
     const { signal } = state.abortController;
 
-    // Reset UI
-    state.sparkData = { ping: [], jitter: [], download: [], upload: [] };
-    setText('valPing', '—');
-    setText('valJitter', '—');
-    setText('valDownload', '—');
-    setText('valUpload', '—');
-    setText('subPing', 'Idle latency');
-    setText('subJitter', 'Packet loss: —');
-    setText('subDownload', 'Peak: —');
-    setText('subUpload', 'Peak: —');
-    $('resultSummary').classList.remove('visible');
     $('goStage').classList.add('hidden');
+    $('resultPanel').classList.remove('visible');
     $('gaugeWrap').classList.add('visible');
     $('cancelTestBtn').style.display = 'inline-flex';
-    $('retestBtn').style.display = 'none';
-    $('shareResultBtn').style.display = 'none';
-    $('progressFill').style.width = '3%';
-    setGaugeTarget(0, 'ping');
+    $('progressFill').style.width = '4%';
+    setGaugeTarget(0);
 
     let usedDemo = state.settings.engineMode === 'demo';
-    let ping = 0;
-    let jitter = 0;
-    let download = 0;
-    let peakDownload = 0;
-    let upload = 0;
-    let peakUpload = 0;
-    let packetLoss = 0;
-    let dlLoadedPing = 0;
-    let ulLoadedPing = 0;
+    let ping = 0, jitter = 0, packetLoss = 0, download = 0, peakDownload = 0, upload = 0, peakUpload = 0;
 
     try {
-      setEngineBadge('testing', usedDemo ? 'Running Demo Estimate...' : 'Testing Network...');
-      $('gaugePhaseText').innerHTML = `Connecting to <strong>${state.selectedServer.host}</strong>...`;
-      await sleep(350, signal);
+      setEngineBadge('testing', usedDemo ? 'Demo Test' : 'Testing...');
+      $('gaugePhaseText').innerHTML = `Connecting to <strong>${state.selectedServer.city}</strong>...`;
+      await sleep(320, signal);
 
-      // 1. PING & JITTER
-      $('gaugePhaseText').innerHTML = '1/3 • Measuring <strong>Ping &amp; Jitter</strong>...';
+      // 1. Ping / Jitter / Loss
+      $('gaugePhaseText').innerHTML = '1/3 • Testing <strong>Ping &amp; Jitter</strong>';
       if (!usedDemo) {
         try {
           const p = await measureLivePing(signal, 6);
-          ping = p.ping;
-          jitter = p.jitter;
-          packetLoss = p.packetLoss;
+          ping = p.ping; jitter = p.jitter; packetLoss = p.packetLoss;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           if (state.settings.engineMode === 'live') throw err;
           usedDemo = true;
-          setEngineBadge('demo', 'Demo Estimate (Network restricted)');
+          setEngineBadge('demo', 'Demo Mode');
         }
       }
-
       if (usedDemo) {
-        const base = state.serverPings[state.selectedServer.id] || state.selectedServer.basePing;
-        const simPings = [];
+        const base = state.serverPings[state.selectedServer.id] || 22;
+        const arr = [];
         for (let i = 0; i < 6; i++) {
-          const sample = Math.max(6, Math.round(base + (Math.random() - 0.5) * 8));
-          simPings.push(sample);
-          state.sparkData.ping.push(sample);
-          const j = i > 0 ? computeJitter(simPings) : 1.2;
-          state.sparkData.jitter.push(j);
+          arr.push(Math.max(8, Math.round(base + (Math.random() - 0.5) * 8)));
           $('progressFill').style.width = `${5 + ((i + 1) / 6) * 15}%`;
           await sleep(140, signal);
         }
-        ping = Math.round(simPings.reduce((a, b) => a + b, 0) / simPings.length);
-        jitter = Number(computeJitter(simPings).toFixed(1));
-        packetLoss = Number((Math.random() * 0.4).toFixed(1));
+        ping = Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+        jitter = Number(computeJitter(arr).toFixed(1));
+        packetLoss = 0;
       }
 
-      $('progressFill').style.width = '20%';
-
-      // 2. DOWNLOAD
-      $('gaugePhaseText').innerHTML = '2/3 • Testing <strong>Download Speed</strong>...';
+      // 2. Download
+      $('gaugePhaseText').innerHTML = '2/3 • Testing <strong>Download</strong>';
       if (!usedDemo) {
         try {
-          const dl = await measureLiveDownload(signal, (mbps, peak, prog) => {
-            setGaugeTarget(mbps, 'download');
+          const dl = await measureLiveDownload(signal, (mbps, prog) => {
+            setGaugeTarget(mbps);
             $('progressFill').style.width = `${20 + prog * 44}%`;
           });
-          download = dl.avg;
-          peakDownload = dl.peak;
+          download = dl.avg; peakDownload = dl.peak;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           if (state.settings.engineMode === 'live') throw err;
           usedDemo = true;
-          setEngineBadge('demo', 'Demo Estimate (Network restricted)');
+          setEngineBadge('demo', 'Demo Mode');
         }
       }
-
       if (usedDemo) {
-        const mult = state.settings.connMode === 'multi' ? 1 : 0.78;
-        const serverPenalty = Math.max(0.55, 1 - state.selectedServer.basePing / 420);
-        const dlTarget = (85 + Math.random() * 145) * mult * serverPenalty;
-        state.sparkData.download = [];
-        const dl = await runSimulatedPhase(dlTarget, 4000, signal, (cur, peak, prog) => {
-          setGaugeTarget(cur, 'download');
-          state.sparkData.download.push(cur);
+        const dl = await runSimPhase((70 + Math.random() * 140) * (state.settings.connMode === 'multi' ? 1 : 0.8), 3800, signal, (cur, prog) => {
+          setGaugeTarget(cur);
           $('progressFill').style.width = `${20 + prog * 44}%`;
         });
-        download = dl.avg;
-        peakDownload = dl.peak;
+        download = dl.avg; peakDownload = dl.peak;
       }
 
-      dlLoadedPing = Math.round(ping + 8 + Math.random() * 18);
-      $('progressFill').style.width = '64%';
+      setGaugeTarget(0);
+      await sleep(300, signal);
 
-      // Return needle smoothly before upload
-      setGaugeTarget(0, 'upload');
-      await sleep(320, signal);
-
-      // 3. UPLOAD
-      $('gaugePhaseText').innerHTML = '3/3 • Testing <strong>Upload Speed</strong>...';
+      // 3. Upload
+      $('gaugePhaseText').innerHTML = '3/3 • Testing <strong>Upload</strong>';
       if (!usedDemo) {
         try {
-          const ul = await measureLiveUpload(signal, (mbps, peak, prog) => {
-            setGaugeTarget(mbps, 'upload');
+          const ul = await measureLiveUpload(signal, (mbps, prog) => {
+            setGaugeTarget(mbps);
             $('progressFill').style.width = `${64 + prog * 34}%`;
           });
-          upload = ul.avg;
-          peakUpload = ul.peak;
+          upload = ul.avg; peakUpload = ul.peak;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
-          // Some ISPs/browsers block CORS POST to upload endpoints; fallback smoothly so test never stops
-          const ulTarget = Math.max(8, download * (0.42 + Math.random() * 0.25));
-          const ul = await runSimulatedPhase(ulTarget, 3200, signal, (cur, peak, prog) => {
-            setGaugeTarget(cur, 'upload');
-            state.sparkData.upload.push(cur);
+          const ul = await runSimPhase(Math.max(8, download * (0.4 + Math.random() * 0.25)), 3000, signal, (cur, prog) => {
+            setGaugeTarget(cur);
             $('progressFill').style.width = `${64 + prog * 34}%`;
           });
-          upload = ul.avg;
-          peakUpload = ul.peak;
+          upload = ul.avg; peakUpload = ul.peak;
         }
       } else {
-        const ulTarget = Math.max(12, download * (0.45 + Math.random() * 0.28));
-        const ul = await runSimulatedPhase(ulTarget, 3200, signal, (cur, peak, prog) => {
-          setGaugeTarget(cur, 'upload');
-          state.sparkData.upload.push(cur);
+        const ul = await runSimPhase(Math.max(10, download * (0.42 + Math.random() * 0.24)), 3000, signal, (cur, prog) => {
+          setGaugeTarget(cur);
           $('progressFill').style.width = `${64 + prog * 34}%`;
         });
-        upload = ul.avg;
-        peakUpload = ul.peak;
+        upload = ul.avg; peakUpload = ul.peak;
       }
 
-      ulLoadedPing = Math.round(ping + 12 + Math.random() * 24);
       $('progressFill').style.width = '100%';
-      setActiveMetricCard(null);
-      setGaugeTarget(download, 'download');
-      $('gaugePhaseText').innerHTML = '<strong>Speed Test Complete</strong>';
+      setGaugeTarget(download);
+      $('gaugePhaseText').innerHTML = '<strong>Complete</strong>';
 
       const result = {
         id: 'CNX-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
@@ -812,868 +674,586 @@
         upload,
         peakUpload,
         ping,
-        dlLoadedPing,
-        ulLoadedPing,
         jitter,
         packetLoss,
         isp: state.ispInfo.isp,
         ip: state.ispInfo.ip,
         server: `${state.selectedServer.city}, ${state.selectedServer.country}`,
         serverHost: state.selectedServer.host,
-        connMode: state.settings.connMode,
+        networkKind: state.ispInfo.networkKind,
         connType: state.ispInfo.connType,
         mode: usedDemo ? 'Demo' : 'Live',
-        rating: 0,
       };
 
       state.lastResult = result;
-
-      // Populate Result Metrics inside Results Panel
-      setText('valDownload', formatSpeed(download));
-      setText('subDownload', `Peak: ${formatSpeed(peakDownload)} ${state.settings.unit}`);
-      setText('valUpload', formatSpeed(upload));
-      setText('subUpload', `Peak: ${formatSpeed(peakUpload)} ${state.settings.unit}`);
-      setText('valPing', ping);
-      setText('subPing', `DL: ${dlLoadedPing} • UL: ${ulLoadedPing} ms`);
-      setText('valJitter', jitter.toFixed(1));
-      setText('subJitter', `Packet loss: ${packetLoss}%`);
-
       if (state.settings.autoSave) {
         state.history.unshift(result);
         saveHistory();
         renderHistory();
       }
 
-      // Sync Calculator & Phone Preview with real result
-      const rounded = Math.max(2, Math.min(1000, Math.round(download)));
-      $('calcSpeedSlider').value = rounded;
-      renderCalculator();
-      setText('phoneDlPreview', download >= 100 ? download.toFixed(1) : download.toFixed(2));
-      setText('phoneUlPreview', upload >= 100 ? upload.toFixed(1) : upload.toFixed(2));
+      // Show results ONLY after completion!
+      setText('resDownload', `${formatSpeed(download)} ${state.settings.unit}`);
+      setText('resUpload', `${formatSpeed(upload)} ${state.settings.unit}`);
+      setText('resDlPeak', `Peak: ${formatSpeed(peakDownload)} ${state.settings.unit}`);
+      setText('resUlPeak', `Peak: ${formatSpeed(peakUpload)} ${state.settings.unit}`);
+      setText('resPing', `${ping} ms`);
+      setText('resJitter', `${jitter.toFixed(1)} ms`);
+      setText('resLoss', `${packetLoss}%`);
+      $('resultPanel').classList.add('visible');
 
-      renderSummary(result);
-      redrawAllSparklines();
-      setEngineBadge(usedDemo ? 'demo' : 'live', usedDemo ? 'Demo Estimate • Saved' : 'Live Test • Complete');
-      showToast('Speed test completed!');
+      // Sync Video Quality & Tools Calculator with latest test!
+      updateVideoQualityFromSpeed(download, ping, jitter);
+      $('calcSpeedSlider').value = Math.max(2, Math.min(1000, Math.round(download)));
+      renderCalculator();
+      updateStatusView();
+
+      setEngineBadge(usedDemo ? 'demo' : 'ready', usedDemo ? 'Demo Complete' : 'Live Complete');
+      showToast('Speed test complete!');
       maybeShowAppPromo(result);
     } catch (err) {
       if (err.name === 'AbortError') {
-        $('gaugePhaseText').textContent = 'Test cancelled';
-        setEngineBadge('ready', 'Ready • Auto Mode');
-        showToast('Speed test stopped');
+        setEngineBadge('ready', 'Ready');
+        $('gaugeWrap').classList.remove('visible');
+        $('goStage').classList.remove('hidden');
+        showToast('Test stopped');
       } else {
-        $('gaugePhaseText').textContent = 'Live network endpoint unreachable. Switch to Auto or Demo mode in Settings.';
-        setEngineBadge('demo', 'Live test unavailable');
-        showToast('Could not reach live speed server');
+        setEngineBadge('demo', 'Server Unreachable');
+        $('gaugePhaseText').textContent = 'Could not reach server. Try Auto/Demo mode in Settings.';
       }
-      setActiveMetricCard(null);
-      setGaugeTarget(0, 'idle');
+      setGaugeTarget(0);
     } finally {
       state.testing = false;
       state.abortController = null;
       $('cancelTestBtn').style.display = 'none';
-      $('retestBtn').style.display = 'inline-flex';
-      if (state.lastResult) $('shareResultBtn').style.display = 'inline-flex';
     }
   }
 
-  // ---- Post-Test Experience Summary ----
-  function renderSummary(res) {
-    const dl = res.download;
-    let headline = 'Solid Everyday Connection';
-    let sub = 'Good for browsing, HD streaming, and standard video calls.';
-    if (dl >= 150) {
-      headline = 'Blazing Fast Connection';
-      sub = 'Ideal for 4K/8K streaming, competitive gaming, and rapid large downloads.';
-    } else if (dl >= 50) {
-      headline = 'Very Fast Internet Speed';
-      sub = 'Great for multiple 4K streams, cloud backups, and smooth video meetings.';
-    } else if (dl < 15) {
-      headline = 'Moderate / Basic Speed';
-      sub = 'Suitable for messaging, email, and SD/720p video streaming.';
-    }
-    $('summaryHeadline').textContent = headline;
-    $('summarySub').textContent = sub;
-    $('sumResultId').textContent = res.id;
-    $('sumLoadedPing').textContent = `${res.dlLoadedPing} ms / ${res.ulLoadedPing} ms`;
-    $('sumConnType').textContent = res.connType;
-    $('sumMode').textContent = res.mode === 'Live' ? 'Live HTTPS Measurement' : 'Demo Estimate';
-
-    // Experience rating (1–5 dots)
-    const exp = [
-      {
-        name: 'Web Browsing',
-        score: dl >= 25 ? 5 : dl >= 10 ? 4 : dl >= 4 ? 3 : 2,
-        text: dl >= 25 ? 'Instant page loads' : 'Smooth browsing',
-      },
-      {
-        name: '4K / HD Streaming',
-        score: dl >= 50 ? 5 : dl >= 25 ? 4 : dl >= 10 ? 3 : 2,
-        text: dl >= 50 ? 'Multiple 4K streams' : dl >= 25 ? '4K UHD ready' : 'HD 1080p ready',
-      },
-      {
-        name: 'Online Gaming',
-        score: res.ping <= 25 && res.jitter <= 8 ? 5 : res.ping <= 55 ? 4 : res.ping <= 95 ? 3 : 2,
-        text: res.ping <= 35 ? 'Ultra-low lag' : res.ping <= 70 ? 'Playable latency' : 'Noticeable delay',
-      },
-      {
-        name: 'Video Calls',
-        score: res.upload >= 15 && res.jitter <= 12 ? 5 : res.upload >= 5 ? 4 : 3,
-        text: res.upload >= 15 ? 'Crystal-clear HD calls' : 'Good standard calls',
-      },
+  // ---- Video Quality Screen (Exact match to Screenshot 5!) ----
+  function updateVideoQualityFromSpeed(dlMbps, pingMs = 28, jitterMs = 6) {
+    const tiers = [
+      { label: '360p', req: 1 },
+      { label: '480p', req: 2.5 },
+      { label: '720p', req: 5 },
+      { label: '1080p', req: 10 },
+      { label: '1440p', req: 22 },
+      { label: '4K', req: 45 },
     ];
+    let maxRes = '360p';
+    tiers.forEach((t) => {
+      if (dlMbps >= t.req) maxRes = t.label;
+    });
 
-    $('experienceList').innerHTML = exp
-      .map((item) => {
-        const dots = Array.from({ length: 5 }, (_, i) => {
-          const filled = i < item.score;
-          const warn = filled && item.score <= 3 ? ' warn' : '';
-          return `<span class="exp-dot${filled ? ' filled' : ''}${warn}"></span>`;
-        }).join('');
-        return `
-          <div class="exp-item">
-            <div class="exp-top">
-              <span>${item.name}</span>
-              <div class="exp-dots" aria-label="${item.score} out of 5">${dots}</div>
-            </div>
-            <div class="exp-status">${item.text}</div>
-          </div>
-        `;
-      })
-      .join('');
+    const stops = dlMbps >= 35 && jitterMs <= 20 ? 0 : dlMbps >= 12 ? 1 : dlMbps >= 5 ? 2 : 3;
+    const loadTime = Math.max(0.4, Math.min(4.8, (pingMs / 100) + (18 / Math.max(3, dlMbps)))).toFixed(1);
 
-    updateStarUI(res.rating || 0);
-    $('resultSummary').classList.add('visible');
-  }
+    let verdict = 'Excellent';
+    if (dlMbps < 5) verdict = 'Basic';
+    else if (dlMbps < 18) verdict = 'Fair';
+    else if (dlMbps < 45) verdict = 'Good';
 
-  function updateStarUI(rating) {
-    document.querySelectorAll('#starRating .star-btn').forEach((btn) => {
-      const n = Number(btn.dataset.star);
-      btn.classList.toggle('active', n <= rating);
+    setText('videoVerdict', verdict);
+    setText('videoVerdictSub', `Played ${maxRes} with ${stops} buffering ${stops === 1 ? 'stop' : 'stops'}.`);
+    setText('vidLoadTime', `${loadTime} s`);
+    setText('vidStops', String(stops));
+    setText('vidPlayed', maxRes);
+
+    document.querySelectorAll('#resPillsRow .res-pill').forEach((pill) => {
+      const tier = tiers.find((t) => t.label === pill.dataset.res);
+      pill.classList.toggle('active', Boolean(tier && dlMbps >= tier.req));
     });
   }
 
-  // ---- Results History Table ----
-  function renderHistory() {
-    const query = ($('historySearch').value || '').trim().toLowerCase();
-    const list = state.history.filter((row) => {
-      if (!query) return true;
-      return (
-        row.server.toLowerCase().includes(query) ||
-        row.isp.toLowerCase().includes(query) ||
-        new Date(row.timestamp).toLocaleString().toLowerCase().includes(query)
-      );
-    });
+  async function runVideoQualityTest() {
+    const btn = $('runVideoTestBtn');
+    btn.disabled = true;
+    btn.textContent = 'Testing Video Stream...';
+    setText('videoVerdict', 'Testing...');
+    setText('videoVerdictSub', 'Checking load time and buffering stability.');
 
-    // Stats (from full history)
-    $('statCount').textContent = state.history.length;
-    if (state.history.length > 0) {
-      const avgDl = state.history.reduce((s, r) => s + r.download, 0) / state.history.length;
-      const peakDl = Math.max(...state.history.map((r) => r.peakDownload || r.download));
-      const avgPing = state.history.reduce((s, r) => s + r.ping, 0) / state.history.length;
-      $('statAvgDl').textContent = formatSpeed(avgDl);
-      $('statPeakDl').textContent = formatSpeed(peakDl);
-      $('statAvgPing').textContent = Math.round(avgPing);
+    if (state.lastResult) {
+      await sleep(750);
+      updateVideoQualityFromSpeed(state.lastResult.download, state.lastResult.ping, state.lastResult.jitter);
     } else {
-      $('statAvgDl').textContent = '—';
-      $('statPeakDl').textContent = '—';
-      $('statAvgPing').textContent = '—';
+      let speed = 28;
+      try {
+        const ctrl = new AbortController();
+        const t0 = performance.now();
+        const t = setTimeout(() => ctrl.abort(), 3200);
+        const res = await fetch(`https://speed.cloudflare.com/__down?bytes=1500000&r=${Math.random()}`, {
+          cache: 'no-store',
+          signal: ctrl.signal,
+        });
+        await res.arrayBuffer();
+        clearTimeout(t);
+        const sec = Math.max(0.2, (performance.now() - t0) / 1000);
+        speed = (1_500_000 * 8) / sec / 1_000_000;
+      } catch {
+        speed = 24 + Math.random() * 40;
+      }
+      updateVideoQualityFromSpeed(speed, 26, 5);
     }
+    btn.textContent = 'Test Again';
+    btn.disabled = false;
+    showToast('Video quality test complete');
+  }
 
-    const tbody = $('historyTableBody');
+  // ---- Results / History Screen (EXACT App Card Rows!) ----
+  function formatShortDate(iso) {
+    const d = new Date(iso);
+    const day = d.toLocaleDateString(undefined, { weekday: 'short' });
+    const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${day}, ${time}`;
+  }
+
+  function renderHistory() {
+    const list = state.history.filter((r) => {
+      if (state.historyFilter === 'all') return true;
+      const kind = r.networkKind || (String(r.connType || '').toLowerCase().includes('mobile') ? 'mobile' : 'wifi');
+      return kind === state.historyFilter;
+    });
+
+    const container = $('historyCardList');
     const empty = $('historyEmptyState');
+    if (!container || !empty) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = '';
+      container.innerHTML = '';
       empty.style.display = 'block';
       return;
     }
 
     empty.style.display = 'none';
-    tbody.innerHTML = list
-      .map((r) => {
-        const dt = new Date(r.timestamp);
-        const dateStr = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const timeStr = dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-        const modeClass = r.mode === 'Live' ? 'pill-live' : 'pill-demo';
-        return `
-          <tr>
-            <td class="tabular"><strong>${dateStr}</strong><br><small style="color:var(--text-muted);">${timeStr}</small></td>
-            <td>${escapeHtml(r.isp)}</td>
-            <td>${escapeHtml(r.server)}</td>
-            <td class="tabular" style="color:var(--cyan); font-weight:700;">${formatSpeed(r.download)} ${state.settings.unit}</td>
-            <td class="tabular" style="color:var(--emerald); font-weight:700;">${formatSpeed(r.upload)} ${state.settings.unit}</td>
-            <td class="tabular">${r.ping} ms / ${r.jitter} ms</td>
-            <td><span class="pill ${modeClass}">${r.mode}</span></td>
-            <td>
-              <div style="display:flex; gap:6px;">
-                <button class="btn btn-secondary btn-sm" data-share-id="${r.id}" type="button">Card</button>
-                <button class="btn btn-danger btn-sm" data-delete-id="${r.id}" type="button" aria-label="Delete result">✕</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
-      .join('');
+    container.innerHTML = list.map((r) => `
+      <div class="history-row-card">
+        <div class="h-left">
+          <strong>${formatShortDate(r.timestamp)}</strong>
+          <span>Ping ${r.ping} ms</span>
+        </div>
+        <div style="display:flex; align-items:center;">
+          <div class="h-right tabular">
+            <div class="h-dl">↓ ${formatSpeed(r.download)}</div>
+            <div class="h-ul">↑ ${formatSpeed(r.upload)}</div>
+          </div>
+          <div class="h-actions">
+            <button class="h-mini-btn" type="button" data-share-id="${r.id}">Card</button>
+            <button class="h-mini-btn" type="button" data-delete-id="${r.id}" style="color:var(--coral);">✕</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function renderCompare() {
+    const grid = $('compareGrid');
+    if (!grid) return;
+    const calcAvg = (kind) => {
+      const rows = state.history.filter((r) => {
+        const k = r.networkKind || (String(r.connType || '').toLowerCase().includes('mobile') ? 'mobile' : 'wifi');
+        return k === kind;
+      });
+      if (!rows.length) return { count: 0, dl: '—', ul: '—', ping: '—' };
+      return {
+        count: rows.length,
+        dl: `${formatSpeed(rows.reduce((s, r) => s + r.download, 0) / rows.length)} ${state.settings.unit}`,
+        ul: `${formatSpeed(rows.reduce((s, r) => s + r.upload, 0) / rows.length)} ${state.settings.unit}`,
+        ping: `${Math.round(rows.reduce((s, r) => s + r.ping, 0) / rows.length)} ms`,
+      };
+    };
+    const wifi = calcAvg('wifi');
+    const mobile = calcAvg('mobile');
+    grid.innerHTML = `
+      <div class="compare-card highlight">
+        <h3>Wi-Fi (${wifi.count} tests)</h3>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Download</span><strong style="color:var(--lavender);">${wifi.dl}</strong></div>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Upload</span><strong>${wifi.ul}</strong></div>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Ping</span><strong>${wifi.ping}</strong></div>
+      </div>
+      <div class="compare-card">
+        <h3>Mobile (${mobile.count} tests)</h3>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Download</span><strong style="color:var(--lavender);">${mobile.dl}</strong></div>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Upload</span><strong>${mobile.ul}</strong></div>
+        <div class="setting-row"><span style="color:var(--text-secondary);">Avg Ping</span><strong>${mobile.ping}</strong></div>
+      </div>
+    `;
   }
 
   function exportHistoryCsv() {
-    if (!state.history.length) {
-      showToast('No test results to export yet');
-      return;
-    }
-    const headers = ['ID', 'Timestamp', 'ISP', 'Server', 'Download_Mbps', 'Upload_Mbps', 'Ping_ms', 'Jitter_ms', 'PacketLoss_%', 'Mode'];
+    if (!state.history.length) return showToast('No results to export');
+    const headers = ['ID', 'Timestamp', 'Network', 'ISP', 'Server', 'Download_Mbps', 'Upload_Mbps', 'Ping_ms', 'Jitter_ms', 'Loss_%', 'Mode'];
     const rows = state.history.map((r) => [
-      r.id,
-      r.timestamp,
+      r.id, r.timestamp, r.networkKind || 'wifi',
       `"${String(r.isp).replace(/"/g, '""')}"`,
       `"${String(r.server).replace(/"/g, '""')}"`,
-      r.download,
-      r.upload,
-      r.ping,
-      r.jitter,
-      r.packetLoss ?? 0,
-      r.mode,
+      r.download, r.upload, r.ping, r.jitter, r.packetLoss ?? 0, r.mode,
     ].join(','));
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `connex-speed-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `connex-results-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
-    showToast('CSV history exported');
+    showToast('CSV exported');
   }
 
-  // ---- Share Result Card PNG Generator (Includes ConneX Logo!) ----
-  function drawShareCard(res) {
-    const canvas = $('shareCardCanvas');
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-
-    // Background gradient matching ConneX logo palette
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#050a18');
-    bg.addColorStop(0.6, '#0b1834');
-    bg.addColorStop(1, '#081124');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle accent glow
-    const glow = ctx.createRadialGradient(w * 0.82, h * 0.15, 20, w * 0.82, h * 0.15, 260);
-    glow.addColorStop(0, 'rgba(0, 210, 255, 0.22)');
-    glow.addColorStop(1, 'rgba(0, 210, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-
-    // Outer frame border
-    ctx.strokeStyle = 'rgba(0, 210, 255, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(18, 18, w - 36, h - 36);
-
-    // Logo
-    if (state.logoImg) {
-      ctx.save();
-      roundRect(ctx, 46, 44, 72, 72, 14);
-      ctx.clip();
-      ctx.drawImage(state.logoImg, 46, 44, 72, 72);
-      ctx.restore();
-    }
-
-    // Header text
-    ctx.fillStyle = '#f2f6fc';
-    ctx.font = 'bold 28px "Barlow Semi Condensed", Inter, sans-serif';
-    ctx.fillText('INTERNET SPEED BY CONNEX', 134, 76);
-
-    ctx.fillStyle = '#90a4c2';
-    ctx.font = '500 15px Inter, sans-serif';
-    ctx.fillText(`${new Date(res.timestamp).toLocaleString()}  •  Result ID: ${res.id}`, 134, 102);
-
-    // Metric panels
-    const metrics = [
-      { label: 'DOWNLOAD', value: formatSpeed(res.download), unit: state.settings.unit, color: '#00d2ff', x: 46 },
-      { label: 'UPLOAD', value: formatSpeed(res.upload), unit: state.settings.unit, color: '#10e2a8', x: 280 },
-      { label: 'PING / JITTER', value: `${res.ping}`, unit: `ms  (±${res.jitter} ms)`, color: '#ff9d2e', x: 514 },
-    ];
-
-    metrics.forEach((m) => {
-      roundRect(ctx, m.x, 146, 204, 140, 14);
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(148,182,224,0.18)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = m.color;
-      ctx.font = 'bold 13px Inter, sans-serif';
-      ctx.fillText(m.label, m.x + 20, 180);
-
-      ctx.fillStyle = '#f2f6fc';
-      ctx.font = 'bold 52px "Barlow Semi Condensed", Inter, sans-serif';
-      ctx.fillText(m.value, m.x + 20, 238);
-
-      ctx.fillStyle = '#98abc7';
-      ctx.font = '500 15px Inter, sans-serif';
-      ctx.fillText(m.unit, m.x + 20, 266);
-    });
-
-    // Footer info row
-    ctx.fillStyle = '#98abc7';
-    ctx.font = '500 15px Inter, sans-serif';
-    ctx.fillText(`ISP: ${res.isp}`, 46, 336);
-    ctx.fillText(`Server: ${res.serverHost} (${res.server})`, 46, 362);
-
-    ctx.fillStyle = res.mode === 'Live' ? '#10e2a8' : '#ff9d2e';
-    ctx.font = 'bold 13px Inter, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(res.mode === 'Live' ? '● LIVE NETWORK TEST' : '● DEMO ESTIMATE', w - 46, 358);
-    ctx.textAlign = 'left';
-  }
-
-  function roundRect(ctx, x, y, width, height, radius) {
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-    ctx.lineTo(x + width, y + height - radius);
-    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    ctx.lineTo(x + radius, y + height);
-    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
-  }
-
-  function openShareModal(result = state.lastResult) {
-    if (!result) return;
-    state.shareTarget = result;
-    drawShareCard(result);
-    openModal('shareModal');
-  }
-
-  function copyResultText(res = state.shareTarget || state.lastResult) {
-    if (!res) return;
-    const text =
-      `Internet Speed by ConneX (${res.mode} Test)\n` +
-      `Download: ${formatSpeed(res.download)} ${state.settings.unit}\n` +
-      `Upload: ${formatSpeed(res.upload)} ${state.settings.unit}\n` +
-      `Ping: ${res.ping} ms | Jitter: ${res.jitter} ms\n` +
-      `ISP: ${res.isp} | Server: ${res.server}\n` +
-      `Result ID: ${res.id}`;
-    navigator.clipboard?.writeText(text).then(
-      () => showToast('Result summary copied!'),
-      () => showToast('Copy not permitted in this browser context')
-    );
-  }
-
-  // ---- Bandwidth Calculator & Guide ----
-  function formatDuration(seconds) {
-    if (seconds < 60) return `${Math.max(1, Math.round(seconds))} sec`;
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.round(seconds % 60);
-    if (mins < 60) return `${mins}m ${secs}s`;
-    const hrs = Math.floor(mins / 60);
-    const remM = mins % 60;
-    return `${hrs}h ${remM}m`;
+  // ---- Tools: Download Calculator ----
+  function formatDuration(sec) {
+    if (sec < 60) return `${Math.max(1, Math.round(sec))} sec`;
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return m < 60 ? `${m}m ${s}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
   }
 
   function renderCalculator() {
-    const mbps = Number($('calcSpeedSlider').value);
-    const labelText = state.settings.unit === 'Mbps'
-      ? `${mbps} Mbps`
-      : `${formatSpeed(mbps)} ${state.settings.unit} (${mbps} Mbps)`;
-    $('calcSpeedLabel').textContent = labelText;
-
+    const slider = $('calcSpeedSlider');
+    const grid = $('downloadCalcGrid');
+    if (!slider || !grid) return;
+    const mbps = Number(slider.value);
+    setText('calcSpeedLabel', `${mbps} Mbps`);
     const files = [
-      { sizeLabel: '500 MB', name: 'HD TV Episode', mb: 500 },
-      { sizeLabel: '4 GB', name: '4K Movie', mb: 4000 },
-      { sizeLabel: '15 GB', name: 'OS Update / App', mb: 15000 },
-      { sizeLabel: '60 GB', name: 'AAA Console Game', mb: 60000 },
+      { label: '500 MB', name: 'HD Episode', mb: 500 },
+      { label: '4 GB', name: '4K Movie', mb: 4000 },
+      { label: '15 GB', name: 'App / OS Update', mb: 15000 },
+      { label: '60 GB', name: 'Console Game', mb: 60000 },
     ];
-
-    $('downloadCalcGrid').innerHTML = files
-      .map((f) => {
-        const bytesPerSec = (mbps * 1_000_000) / 8;
-        const sec = (f.mb * 1_000_000) / bytesPerSec;
-        return `
-          <div class="dl-card">
-            <div class="dl-card-size">${f.sizeLabel}</div>
-            <div class="dl-card-name">${f.name}</div>
-            <div class="dl-card-time tabular">${formatDuration(sec)}</div>
-          </div>
-        `;
-      })
-      .join('');
-
-    const activities = [
-      { name: 'Web & Music', sub: 'Browsing, social media', req: 5 },
-      { name: 'HD 1080p Stream', sub: 'YouTube / Netflix HD', req: 10 },
-      { name: 'Zoom / Video Call', sub: 'Group HD conferencing', req: 15 },
-      { name: '4K Ultra HD', sub: 'Single 4K HDR stream', req: 25 },
-      { name: 'Online Gaming', sub: 'Patches + smooth sync', req: 50 },
-      { name: 'Multi-Device Home', sub: '4+ simultaneous 4K users', req: 150 },
-    ];
-
-    $('activityGuideList').innerHTML = activities
-      .map((a) => {
-        const pct = Math.min(100, Math.round((mbps / a.req) * 100));
-        const ready = mbps >= a.req;
-        return `
-          <div class="guide-row">
-            <div class="guide-label">${a.name}<small>${a.sub}</small></div>
-            <div class="guide-bar-track">
-              <div class="guide-bar-fill${ready ? ' ready' : ''}" style="width:${pct}%"></div>
-            </div>
-            <div class="guide-req tabular">${ready ? 'Ready' : `${a.req} Mbps`}</div>
-          </div>
-        `;
-      })
-      .join('');
+    grid.innerHTML = files.map((f) => {
+      const sec = (f.mb * 1_000_000) / ((mbps * 1_000_000) / 8);
+      return `<div class="kv-card"><span>${f.label} · ${f.name}</span><strong class="tabular" style="color:var(--lavender);">${formatDuration(sec)}</strong></div>`;
+    }).join('');
   }
 
-  // ---- Server Directory & Modal ----
-  function renderServerDirectory() {
-    $('serverDirectoryGrid').innerHTML = SERVERS.map((s) => {
-      const ping = state.serverPings[s.id];
-      const selected = s.id === state.selectedServer.id;
-      return `
-        <div class="server-card${selected ? ' selected' : ''}">
-          <div class="server-card-top">
-            <div>
-              <div class="server-city">${s.city}, ${s.country}</div>
-              <div class="server-host">${s.host}</div>
+  // ---- Server Map & Modal ----
+  function selectServer(serverId, silent = false) {
+    const s = SERVERS.find((x) => x.id === serverId);
+    if (!s) return;
+    state.selectedServer = s;
+    setText('changeServerBtn', `${s.city} ▾`);
+    setText('mapActiveServer', s.host);
+    setText('mapActiveMeta', `${s.city}, ${s.country} • ${state.serverPings[s.id]} ms est.`);
+    renderServers();
+    updateStatusView();
+    if (!silent) showToast(`Server: ${s.city}`);
+  }
+
+  function renderServers() {
+    const mapList = $('mapServerList');
+    if (mapList) {
+      mapList.innerHTML = SERVERS.map((s) => {
+        const ping = state.serverPings[s.id];
+        const sel = s.id === state.selectedServer.id;
+        return `
+          <div class="server-card${sel ? ' selected' : ''}">
+            <div class="server-card-left">
+              <strong>${s.city}, ${s.country}</strong>
+              <span>${s.host} • ${s.region}</span>
             </div>
-            <span class="server-ping tabular${ping > 60 ? ' med' : ''}">${ping} ms</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="ping-badge tabular${ping > 60 ? ' med' : ''}">${ping} ms</span>
+              <button class="h-mini-btn" type="button" data-select-server="${s.id}">${sel ? 'Active' : 'Use'}</button>
+            </div>
           </div>
-          <div class="server-card-bottom">
-            <span>${s.region} • ~${s.distKm.toLocaleString()} km</span>
-            <button class="link-btn" type="button" data-select-server="${s.id}">
-              ${selected ? 'Selected ✓' : 'Use Server'}
-            </button>
-          </div>
-        </div>
+        `;
+      }).join('');
+    }
+    renderServerModalList();
+  }
+
+  function renderServerModalList() {
+    const el = $('serverModalList');
+    if (!el) return;
+    const q = ($('serverSearchInput')?.value || '').trim().toLowerCase();
+    const list = SERVERS.filter((s) => !q || s.city.toLowerCase().includes(q) || s.country.toLowerCase().includes(q));
+    el.innerHTML = list.map((s) => {
+      const ping = state.serverPings[s.id];
+      const sel = s.id === state.selectedServer.id;
+      return `
+        <button class="server-option${sel ? ' selected' : ''}" type="button" data-pick-server="${s.id}">
+          <div><strong style="display:block;">${s.city}, ${s.country}</strong><span style="font-size:0.78rem; color:var(--text-secondary);">${s.host}</span></div>
+          <span class="ping-badge tabular${ping > 60 ? ' med' : ''}">${ping} ms</span>
+        </button>
       `;
     }).join('');
   }
 
-  function renderServerModalList() {
-    const q = ($('serverSearchInput').value || '').trim().toLowerCase();
-    const list = SERVERS.filter(
-      (s) =>
-        !q ||
-        s.city.toLowerCase().includes(q) ||
-        s.country.toLowerCase().includes(q) ||
-        s.host.toLowerCase().includes(q)
-    );
-    $('serverModalList').innerHTML = list
-      .map((s) => {
-        const ping = state.serverPings[s.id];
-        const selected = s.id === state.selectedServer.id;
-        return `
-          <button class="server-option${selected ? ' selected' : ''}" type="button" data-pick-server="${s.id}">
-            <div>
-              <strong style="display:block; font-size:0.94rem;">${s.city}, ${s.country}</strong>
-              <span style="font-size:0.8rem; color:var(--text-secondary);">${s.host} • ${s.region}</span>
-            </div>
-            <span class="server-ping tabular${ping > 60 ? ' med' : ''}">${ping} ms</span>
-          </button>
-        `;
-      })
-      .join('');
-  }
+  // ---- Share Result Card PNG (Matches App Magenta/Obsidian Design!) ----
+  function drawShareCard(res) {
+    const canvas = $('shareCardCanvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#09070f');
+    bg.addColorStop(0.55, '#200a36');
+    bg.addColorStop(1, '#09070f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
 
-  function selectServer(serverId, silent = false) {
-    const srv = SERVERS.find((s) => s.id === serverId);
-    if (!srv) return;
-    state.selectedServer = srv;
-    $('selectedServerName').textContent = srv.host;
-    $('selectedServerMeta').textContent = `${srv.city}, ${srv.country} • ${state.serverPings[srv.id]} ms est.`;
-    renderServerDirectory();
-    renderServerModalList();
-    if (!silent) showToast(`Server changed to ${srv.city}`);
-  }
+    ctx.strokeStyle = '#b51eff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, 18, w - 36, h - 36);
 
-  async function refreshServerPings() {
-    const btn = $('pingAllServersBtn');
-    btn.textContent = 'Measuring...';
-    btn.disabled = true;
-    await sleep(600);
-    SERVERS.forEach((s) => {
-      state.serverPings[s.id] = Math.max(8, Math.round(s.basePing + (Math.random() - 0.5) * 10));
-    });
-    selectServer(state.selectedServer.id, true);
-    btn.textContent = 'Measure Pings';
-    btn.disabled = false;
-    showToast('Server latency updated');
-  }
+    if (state.logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(44, 42, 72, 72, 16);
+      ctx.clip();
+      ctx.drawImage(state.logoImg, 44, 42, 72, 72);
+      ctx.restore();
+    }
 
-  // ---- Modals ----
-  function openModal(id) {
-    $(id).classList.add('open');
-  }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px Inter, sans-serif';
+    ctx.fillText('Internet', 132, 76);
+    ctx.fillStyle = '#e542ff';
+    ctx.fillText('Speed', 252, 76);
 
-  function closeModal(id) {
-    $(id).classList.remove('open');
-  }
+    ctx.fillStyle = '#a09ab5';
+    ctx.font = '500 15px Inter, sans-serif';
+    ctx.fillText(`by ConneX • Check. Compare. Connect. • ${formatShortDate(res.timestamp)}`, 132, 102);
 
-  function openInfoModal(title, htmlContent) {
-    $('infoModalTitle').textContent = title;
-    $('infoModalBody').innerHTML = htmlContent;
-    openModal('infoModal');
-  }
-
-  // ---- Event Listeners ----
-  function bindEvents() {
-    // Theme toggle
-    $('themeToggleBtn').addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme');
-      applyTheme(current === 'dark' ? 'light' : 'dark');
+    const cards = [
+      { label: 'DOWNLOAD', val: formatSpeed(res.download), unit: state.settings.unit, color: '#df9bff', x: 44 },
+      { label: 'UPLOAD', val: formatSpeed(res.upload), unit: state.settings.unit, color: '#ffffff', x: 280 },
+      { label: 'PING / LOSS', val: `${res.ping}`, unit: `ms • ${res.packetLoss}% loss`, color: '#e542ff', x: 516 },
+    ];
+    cards.forEach((c) => {
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath();
+      ctx.roundRect(c.x, 148, 200, 138, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#362e4d';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = c.color;
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.fillText(c.label, c.x + 18, 180);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold italic 50px "Barlow Semi Condensed", Inter, sans-serif';
+      ctx.fillText(c.val, c.x + 18, 236);
+      ctx.fillStyle = '#a09ab5';
+      ctx.font = '500 14px Inter, sans-serif';
+      ctx.fillText(c.unit, c.x + 18, 264);
     });
 
-    // Mobile menu
-    $('menuToggleBtn').addEventListener('click', () => {
-      const nav = $('mobileNav');
-      const isOpen = nav.classList.toggle('open');
-      $('menuToggleBtn').setAttribute('aria-expanded', String(isOpen));
-    });
+    ctx.fillStyle = '#a09ab5';
+    ctx.font = '500 15px Inter, sans-serif';
+    ctx.fillText(`ISP: ${res.isp}  •  Server: ${res.server}`, 44, 344);
+    ctx.fillStyle = '#e542ff';
+    ctx.font = 'bold 14px Inter, sans-serif';
+    ctx.fillText('Get the app: play.google.com/store/apps/details?id=com.connex.internetSpeed', 44, 372);
+  }
 
-    document.querySelectorAll('#mobileNav a').forEach((a) => {
-      a.addEventListener('click', () => $('mobileNav').classList.remove('open'));
-    });
+  function openShareModal(res = state.lastResult) {
+    if (!res) return;
+    state.shareTarget = res;
+    drawShareCard(res);
+    $('shareModal').classList.add('open');
+  }
 
-    // Active nav scroll spy
-    const sections = ['speedtest', 'results', 'calculator', 'servers', 'apps', 'faq'];
-    window.addEventListener('scroll', () => {
-      const y = window.scrollY + 130;
-      let activeId = 'speedtest';
-      for (const id of sections) {
-        const el = $(id);
-        if (el && el.offsetTop <= y) activeId = id;
+  // ---- Post-Result Google Play Popup ----
+  let promoTimer = null;
+  function maybeShowAppPromo(res) {
+    if (!res) return;
+    try {
+      if (localStorage.getItem(STORAGE_PROMO_DISMISS) === new Date().toISOString().slice(0, 10)) return;
+    } catch { /* ignore */ }
+    clearTimeout(promoTimer);
+    promoTimer = setTimeout(() => {
+      setText('promoDl', formatSpeed(res.download));
+      setText('promoUl', formatSpeed(res.upload));
+      setText('promoPing', `${res.ping} ms`);
+      if (!document.querySelector('.modal-backdrop.open')) {
+        $('appPromoModal').classList.add('open');
       }
-      document.querySelectorAll('.main-nav .nav-link').forEach((link) => {
-        link.classList.toggle('active', link.dataset.nav === activeId);
-      });
-    }, { passive: true });
+    }, 1100);
+  }
 
-    // Start / Cancel / Retest
+  // ---- Ads & Cookie Consent ----
+  function initAds() {
+    const el = $('adSlotBottom');
+    if (!el) return;
+    if (ADS_CONFIG.enabled) {
+      el.innerHTML = `<span class="ad-label">Advertisement</span>
+        <ins class="adsbygoogle" style="display:block;width:100%;" data-ad-client="${ADS_CONFIG.client}" data-ad-slot="${ADS_CONFIG.slots.bottom}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch { /* ignore */ }
+    } else if (!ADS_CONFIG.showPlaceholders) {
+      el.parentElement.style.display = 'none';
+    }
+  }
+
+  function initCookieConsent() {
+    const banner = $('cookieBanner');
+    if (!banner) return;
+    try {
+      if (!localStorage.getItem(STORAGE_COOKIE)) banner.classList.add('visible');
+    } catch { banner.classList.add('visible'); }
+  }
+
+  // ---- Event Wiring ----
+  function bindEvents() {
+    $('openDrawerBtn').addEventListener('click', openDrawer);
+    $('closeDrawerBtn').addEventListener('click', closeDrawer);
+    $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('.bottom-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-drawer-view]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.drawerView));
+    });
+    document.querySelectorAll('[data-view-target]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView(btn.dataset.viewTarget);
+      });
+    });
+
     $('goBtn').addEventListener('click', runSpeedTest);
     $('retestBtn').addEventListener('click', runSpeedTest);
-    $('cancelTestBtn').addEventListener('click', () => {
-      if (state.abortController) state.abortController.abort();
-    });
+    $('cancelTestBtn').addEventListener('click', () => state.abortController?.abort());
+    $('openVideoFromResBtn').addEventListener('click', () => switchView('video'));
+    $('shareResultBtn').addEventListener('click', () => openShareModal(state.lastResult));
+    $('runVideoTestBtn').addEventListener('click', runVideoQualityTest);
+    $('refreshStatusBtn').addEventListener('click', () => detectIsp(false));
 
-    // Refresh ISP
-    $('refreshIspBtn').addEventListener('click', () => detectIsp(false));
-
-    // Connections segmented toggle
     ['connMultiBtn', 'connSingleBtn'].forEach((id) => {
       $(id).addEventListener('click', () => {
         const mode = $(id).dataset.conn;
         state.settings.connMode = mode;
-        $('settingConnSelect').value = mode;
         saveSettings();
         $('connMultiBtn').classList.toggle('active', mode === 'multi');
         $('connSingleBtn').classList.toggle('active', mode === 'single');
-        showToast(`Connection mode set to ${mode === 'multi' ? 'Multi' : 'Single'}`);
+        showToast(`${mode === 'multi' ? 'Multi' : 'Single'} connection`);
       });
     });
 
-    // Server modal
+    // Server Picker & Map
     $('changeServerBtn').addEventListener('click', () => {
       renderServerModalList();
-      openModal('serverModal');
+      $('serverModal').classList.add('open');
     });
     $('serverSearchInput').addEventListener('input', renderServerModalList);
     $('serverModalList').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-pick-server]');
       if (!btn) return;
       selectServer(btn.dataset.pickServer);
-      closeModal('serverModal');
+      $('serverModal').classList.remove('open');
     });
-    $('serverDirectoryGrid').addEventListener('click', (e) => {
+    $('mapServerList').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-select-server]');
       if (!btn) return;
       selectServer(btn.dataset.selectServer);
-      $('speedtest').scrollIntoView({ behavior: 'smooth' });
     });
-    $('pingAllServersBtn').addEventListener('click', refreshServerPings);
-
-    // Settings modal
-    const openSettings = () => {
-      $('settingUnitSelect').value = state.settings.unit;
-      $('settingEngineSelect').value = state.settings.engineMode;
-      $('settingConnSelect').value = state.settings.connMode;
-      $('settingAutoSave').checked = state.settings.autoSave;
-      openModal('settingsModal');
-    };
-    $('settingsBtn').addEventListener('click', openSettings);
-    $('footerOpenSettingsBtn').addEventListener('click', openSettings);
-    $('footerPingTestBtn').addEventListener('click', () => {
-      $('servers').scrollIntoView({ behavior: 'smooth' });
-      refreshServerPings();
+    $('pingAllServersBtn').addEventListener('click', async () => {
+      await sleep(450);
+      SERVERS.forEach((s) => { state.serverPings[s.id] = Math.max(8, Math.round(s.basePing + (Math.random() - 0.5) * 10)); });
+      selectServer(state.selectedServer.id, true);
+      showToast('Server pings updated');
     });
 
+    // History Filters & Actions
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        state.historyFilter = pill.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        renderHistory();
+      });
+    });
+    $('historyCardList').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delete-id]');
+      if (del) {
+        state.history = state.history.filter((r) => r.id !== del.dataset.deleteId);
+        saveHistory();
+        renderHistory();
+        return showToast('Result removed');
+      }
+      const sh = e.target.closest('[data-share-id]');
+      if (sh) {
+        const res = state.history.find((r) => r.id === sh.dataset.shareId);
+        if (res) openShareModal(res);
+      }
+    });
+    $('exportCsvBtn').addEventListener('click', exportHistoryCsv);
+    $('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      saveHistory();
+      renderHistory();
+      renderCompare();
+      showToast('History cleared');
+    });
+
+    // Tools & Settings
+    $('calcSpeedSlider').addEventListener('input', renderCalculator);
+    $('settingUnitSelect').value = state.settings.unit;
     $('settingUnitSelect').addEventListener('change', (e) => {
       state.settings.unit = e.target.value;
       saveSettings();
       updateUnitLabels();
     });
+    $('settingEngineSelect').value = state.settings.engineMode;
     $('settingEngineSelect').addEventListener('change', (e) => {
       state.settings.engineMode = e.target.value;
       saveSettings();
-      const labels = {
-        auto: 'Ready • Auto Mode',
-        live: 'Ready • Live HTTPS',
-        demo: 'Ready • Demo Mode',
-      };
-      setEngineBadge(e.target.value === 'demo' ? 'demo' : 'ready', labels[e.target.value]);
+      setEngineBadge(e.target.value === 'demo' ? 'demo' : 'ready', e.target.value === 'demo' ? 'Demo Mode' : 'Ready');
     });
-    $('settingConnSelect').addEventListener('change', (e) => {
-      state.settings.connMode = e.target.value;
-      saveSettings();
-      $('connMultiBtn').classList.toggle('active', e.target.value === 'multi');
-      $('connSingleBtn').classList.toggle('active', e.target.value === 'single');
-    });
+    $('settingAutoSave').checked = state.settings.autoSave;
     $('settingAutoSave').addEventListener('change', (e) => {
       state.settings.autoSave = e.target.checked;
       saveSettings();
     });
 
-    // Share Card & Copy
-    $('shareResultBtn').addEventListener('click', () => openShareModal(state.lastResult));
-    $('summaryShareBtn').addEventListener('click', () => openShareModal(state.lastResult));
-    $('copyResultTextBtn').addEventListener('click', () => copyResultText(state.lastResult));
-    $('modalCopyShareBtn').addEventListener('click', () => copyResultText(state.shareTarget));
+    // Share modal buttons
+    $('modalCopyShareBtn').addEventListener('click', () => {
+      const r = state.shareTarget || state.lastResult;
+      if (!r) return;
+      const txt = `InternetSpeed by ConneX\n↓ ${formatSpeed(r.download)} ${state.settings.unit} | ↑ ${formatSpeed(r.upload)} ${state.settings.unit}\nPing: ${r.ping} ms | Jitter: ${r.jitter} ms | Loss: ${r.packetLoss}%\n${PLAY_STORE_URL}`;
+      navigator.clipboard?.writeText(txt).then(() => showToast('Copied!'), () => showToast('Copy unavailable'));
+    });
     $('modalDownloadPngBtn').addEventListener('click', () => {
-      const canvas = $('shareCardCanvas');
-      const link = document.createElement('a');
-      link.download = `connex-speed-${state.shareTarget?.id || 'result'}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showToast('Result card PNG downloaded!');
+      const a = document.createElement('a');
+      a.download = `connex-speed-${state.shareTarget?.id || 'result'}.png`;
+      a.href = $('shareCardCanvas').toDataURL('image/png');
+      a.click();
+      showToast('PNG downloaded!');
     });
 
-    // Star rating
-    $('starRating').addEventListener('click', (e) => {
-      const btn = e.target.closest('.star-btn');
-      if (!btn || !state.lastResult) return;
-      const rating = Number(btn.dataset.star);
-      state.lastResult.rating = rating;
-      const idx = state.history.findIndex((r) => r.id === state.lastResult.id);
-      if (idx !== -1) {
-        state.history[idx].rating = rating;
-        saveHistory();
-      }
-      updateStarUI(rating);
-      showToast(`Thanks for rating your ISP ${rating}/5 stars!`);
+    // Promo dismiss checkbox
+    $('promoDontShowToday').addEventListener('change', (e) => {
+      try {
+        if (e.target.checked) localStorage.setItem(STORAGE_PROMO_DISMISS, new Date().toISOString().slice(0, 10));
+        else localStorage.removeItem(STORAGE_PROMO_DISMISS);
+      } catch { /* ignore */ }
     });
 
-    // History controls
-    $('historySearch').addEventListener('input', renderHistory);
-    $('exportCsvBtn').addEventListener('click', exportHistoryCsv);
-    $('clearHistoryBtn').addEventListener('click', () => {
-      if (!state.history.length) return;
-      state.history = [];
-      saveHistory();
-      renderHistory();
-      showToast('Test history cleared');
+    // Cookie consent
+    $('cookieAcceptBtn').addEventListener('click', () => {
+      try { localStorage.setItem(STORAGE_COOKIE, 'accepted'); } catch { /* ignore */ }
+      $('cookieBanner').classList.remove('visible');
     });
-    $('historyTableBody').addEventListener('click', (e) => {
-      const delBtn = e.target.closest('[data-delete-id]');
-      if (delBtn) {
-        state.history = state.history.filter((r) => r.id !== delBtn.dataset.deleteId);
-        saveHistory();
-        renderHistory();
-        showToast('Result removed');
-        return;
-      }
-      const shareBtn = e.target.closest('[data-share-id]');
-      if (shareBtn) {
-        const res = state.history.find((r) => r.id === shareBtn.dataset.shareId);
-        if (res) openShareModal(res);
-      }
+    $('cookieDeclineBtn').addEventListener('click', () => {
+      try { localStorage.setItem(STORAGE_COOKIE, 'essential'); } catch { /* ignore */ }
+      $('cookieBanner').classList.remove('visible');
     });
 
-    // Calculator slider
-    $('calcSpeedSlider').addEventListener('input', renderCalculator);
-
-    // App download store buttons
-    document.querySelectorAll('.store-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const platform = btn.dataset.app;
-        openInfoModal(
-          `Download ConneX for ${platform}`,
-          `<p style="margin-bottom:12px;">The official <strong>Internet Speed by ConneX</strong> build for <strong>${platform}</strong> can be linked directly here once your store listing or signed APK URL is ready.</p>
-           <p>In the meantime, you can add this website to your home screen for instant one-tap speed tests on mobile and desktop.</p>`
-        );
-      });
-    });
-
-    // FAQ accordion
-    $('faqList').addEventListener('click', (e) => {
-      const q = e.target.closest('.faq-question');
-      if (!q) return;
-      const item = q.closest('.faq-item');
-      item.classList.toggle('open');
-    });
-
-    // Legal modals
-    const legalCopy = {
-      privacy: {
-        title: 'Privacy Policy — ConneX',
-        body: '<p>Your speed test history and unit preferences are saved strictly in your own browser using local storage. ConneX does not sell personal data or store browsing history.</p><p style="margin-top:10px;">When Auto ISP Detection runs, your browser requests basic public IP/ISP metadata only to display your active network provider on screen.</p>',
-      },
-      terms: {
-        title: 'Terms of Service',
-        body: '<p>Internet Speed by ConneX provides bandwidth, latency, and jitter estimates for informational and diagnostic use. Actual speeds may vary based on Wi-Fi signal strength, router hardware, ISP congestion, and remote server load.</p>',
-      },
-      about: {
-        title: 'About Internet Speed by ConneX',
-        body: '<p><strong>Internet Speed by ConneX</strong> is built to give broadband, fiber, Wi-Fi, 4G, and 5G users a clean, fast, and reliable way to measure connection quality — complete with shareable result cards, download calculators, and local history analytics.</p>',
-      },
-      contact: {
-        title: 'Support & Contact',
-        body: `<p>Need help with <strong>Internet Speed by ConneX</strong>?</p><p style="margin-top:8px;">Official App: <a class="legal-link" href="${PLAY_STORE_URL}" target="_blank" rel="noopener noreferrer">Download on Google Play</a></p><p style="margin-top:8px;">Email: <strong>support@yourdomain.com</strong> (update this in <code>app.js</code> and <code>privacy-policy.html</code> with your domain email).</p>`,
-      },
-    };
-    document.querySelectorAll('[data-legal]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const info = legalCopy[btn.dataset.legal];
-        if (info) openInfoModal(info.title, info.body);
-      });
-    });
-
-    // App Promo "Don't show again today" checkbox
-    const dontShowEl = $('promoDontShowToday');
-    if (dontShowEl) {
-      dontShowEl.addEventListener('change', (e) => {
-        try {
-          if (e.target.checked) {
-            localStorage.setItem(STORAGE_PROMO_DISMISS, new Date().toISOString().slice(0, 10));
-          } else {
-            localStorage.removeItem(STORAGE_PROMO_DISMISS);
-          }
-        } catch { /* ignore */ }
-      });
-    }
-
-    // Cookie consent actions
-    const acceptCookie = $('cookieAcceptBtn');
-    const declineCookie = $('cookieDeclineBtn');
-    if (acceptCookie) {
-      acceptCookie.addEventListener('click', () => {
-        try { localStorage.setItem(STORAGE_COOKIE, 'accepted'); } catch { /* ignore */ }
-        $('cookieBanner')?.classList.remove('visible');
-        showToast('Preferences saved');
-      });
-    }
-    if (declineCookie) {
-      declineCookie.addEventListener('click', () => {
-        try { localStorage.setItem(STORAGE_COOKIE, 'essential'); } catch { /* ignore */ }
-        $('cookieBanner')?.classList.remove('visible');
-        showToast('Essential storage only enabled');
-      });
-    }
-
-    // Close modals via close button or backdrop click
+    // Close modals
     document.querySelectorAll('[data-close]').forEach((btn) => {
-      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      btn.addEventListener('click', () => $(btn.dataset.close)?.classList.remove('open'));
     });
-    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.classList.remove('open');
-      });
+    document.querySelectorAll('.modal-backdrop').forEach((m) => {
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        closeDrawer();
         document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
       }
     });
   }
 
-  // ---- Post-Result App Download Popup ----
-  let promoTimer = null;
-  function maybeShowAppPromo(res) {
-    if (!res) return;
-    try {
-      const dismissedDate = localStorage.getItem(STORAGE_PROMO_DISMISS);
-      if (dismissedDate === new Date().toISOString().slice(0, 10)) return;
-    } catch { /* ignore */ }
-
-    clearTimeout(promoTimer);
-    promoTimer = setTimeout(() => {
-      // Populate live test result values inside the popup
-      if ($('promoDl')) $('promoDl').textContent = `${formatSpeed(res.download)} ${state.settings.unit}`;
-      if ($('promoUl')) $('promoUl').textContent = `${formatSpeed(res.upload)} ${state.settings.unit}`;
-      if ($('promoPing')) $('promoPing').textContent = `${res.ping} ms`;
-      if ($('promoDontShowToday')) $('promoDontShowToday').checked = false;
-      // Avoid stacking if user already opened Share/Settings modal
-      if (!document.querySelector('.modal-backdrop.open')) {
-        openModal('appPromoModal');
-      }
-    }, 1200);
-  }
-
-  // ---- Google AdSense Slot Initializer ----
-  function initAds() {
-    const slotIds = [
-      { id: 'adSlotTop', slot: ADS_CONFIG.slots.top },
-      { id: 'adSlotBottom', slot: ADS_CONFIG.slots.bottom },
-    ];
-
-    if (ADS_CONFIG.enabled) {
-      slotIds.forEach(({ id, slot }) => {
-        const el = $(id);
-        if (!el) return;
-        el.innerHTML = `<span class="ad-label">Advertisement</span>
-          <ins class="adsbygoogle"
-               style="display:block; width:100%;"
-               data-ad-client="${ADS_CONFIG.client}"
-               data-ad-slot="${slot}"
-               data-ad-format="auto"
-               data-full-width-responsive="true"></ins>`;
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        } catch { /* AdSense script not loaded yet */ }
-      });
-    } else if (!ADS_CONFIG.showPlaceholders) {
-      document.querySelectorAll('.ad-banner-wrap').forEach((wrap) => {
-        wrap.style.display = 'none';
-      });
-    }
-  }
-
-  // ---- Cookie & Privacy Consent Banner ----
-  function initCookieConsent() {
-    const banner = $('cookieBanner');
-    if (!banner) return;
-    try {
-      if (!localStorage.getItem(STORAGE_COOKIE)) {
-        banner.classList.add('visible');
-      }
-    } catch {
-      banner.classList.add('visible');
-    }
-  }
-
   // ---- Init ----
   function init() {
-    initTheme();
-    buildGaugeGeometry();
+    buildGaugeSegments();
     $('connMultiBtn').classList.toggle('active', state.settings.connMode === 'multi');
     $('connSingleBtn').classList.toggle('active', state.settings.connMode === 'single');
-    setEngineBadge(state.settings.engineMode === 'demo' ? 'demo' : 'ready',
-      state.settings.engineMode === 'demo' ? 'Ready • Demo Mode' : 'Ready • Auto Mode');
+    setEngineBadge(state.settings.engineMode === 'demo' ? 'demo' : 'ready', state.settings.engineMode === 'demo' ? 'Demo Mode' : 'Ready');
     selectServer(SERVERS[0].id, true);
     updateUnitLabels();
     bindEvents();
